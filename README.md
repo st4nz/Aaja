@@ -7,6 +7,12 @@ Click it for the full BS 2083–2084 calendar grid, clickable day details (tithi
 Nepali + English festivals, public holidays), an **EN / ने** toggle, and a live Nepal Time clock
 with seconds and offset vs system time.
 
+## Requirements
+
+- **macOS 15.0 (Sequoia) or later** (macOS only; Windows/Linux are not supported)
+- **Apple Silicon (`arm64`)**
+- [Blood](https://github.com/anomalyco/blood) toolchain installed at `~/.blood/bin` (to build from source)
+
 ## Run
 
 ```sh
