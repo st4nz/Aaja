@@ -81,3 +81,8 @@ Measured on macOS 27.2.1 (`arm64`) with `du`, `footprint`, `leaks`, `ps`, and `b
 - Midnight rollover and live clock always follow Nepal Time (`UTC+05:45`), plus immediate refresh on wake from sleep.
 - Launches automatically at login once `Aaja.app` is opened (`SMAppService.mainApp`).
 - Run `blood test` for unit tests. `blood lint` reports a known `std.Unsafe` refusal in the `objc` dependency's unused `class_builder.blood` helpers.
+
+## License
+
+[MIT](LICENSE)
+
