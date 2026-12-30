@@ -1,0 +1,1053 @@
+namespace nepali_date
+
+const CAL_PAD_X: f64 = 14.0
+const CAL_PAD_TOP: f64 = 12.0
+const CAL_CELL_W: f64 = 42.0
+const CAL_CELL_H: f64 = 38.0
+const CAL_TITLE_H: f64 = 22.0
+const CAL_SUBTITLE_H: f64 = 16.0
+const CAL_HEADER_GAP: f64 = 10.0
+const CAL_WEEKDAY_H: f64 = 18.0
+const CAL_WEEKDAY_GAP: f64 = 4.0
+const CAL_WIDTH: f64 = 322.0 // CAL_PAD_X * 2 + 7 * CAL_CELL_W
+const CAL_HEIGHT: f64 = 526.0 // Fixed height with card-based details + live NPT clock
+const DAY_TAG_BASE: i64 = 100i64
+const LANG_TOGGLE_TAG: i64 = 200i64
+
+const TEXT_ALIGN_LEFT: i64 = 0i64
+const TEXT_ALIGN_CENTER: i64 = 1i64 // arm64 macOS (TARGET_ABI_USES_IOS_VALUES)
+const TEXT_ALIGN_RIGHT: i64 = 2i64
+
+const FONT_WEIGHT_REGULAR: f64 = 0.0
+const FONT_WEIGHT_MEDIUM: f64 = 0.23
+const FONT_WEIGHT_SEMIBOLD: f64 = 0.3
+const FONT_WEIGHT_BOLD: f64 = 0.4
+
+/// Read whether English UI mode is active (false = Nepali default).
+fn is_english(app: objc.Id<NsApplication>) -> bool needs { AppKit, Assoc, objc.AutoreleasePool } {
+    match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.lang_en")) {
+        .Some(num) => {
+            defer objc.end_autoreleased(move num)
+            AppKit.number_i64_value(num) != 0i64
+        }
+        .None => false
+    }
+}
+
+/// "२०८३ पौष १५" (Nepali) or "2083 Poush 15" (English) for the current date in Nepal Time.
+fn status_title(en: bool) -> str needs { std.sys.Clock } {
+    let npt = nepal_now()
+    match from_date(npt.date) {
+        .Some(d) => if en { format_en(d) } else { format_ne(d) }
+        .None => "—"
+    }
+}
+
+/// Live Nepal time string, e.g. "07:34:33 PM".
+fn nepal_time_text() -> str needs { std.sys.Clock } {
+    format_time_12h(nepal_now().time)
+}
+
+/// Offset description vs system clock, e.g. "Same as system time" or "5h 45m ahead of system".
+fn nepal_diff_text() -> str needs { std.sys.Clock } {
+    let now = std.sys.Clock.wall()
+    let utc = std.time.utc(now)
+    try {
+        let local = std.time.local(now)?
+        format_offset_diff(tz_offset_secs(local, utc))
+    } catch {
+        std.sys.IoError { .. } => "UTC+05:45"
+    }
+}
+
+fn to_nsstring(text: str) -> objc.Id<objc.NsString> needs { AppKit, std.mem.Arena } fails { std.Malformed } {
+    AppKit.string_with_utf8(AppKit.string_class(), std.ffi.CStr.from_str(text)?)
+}
+
+fn pack_ym(year: u16, month: u8) -> i64 {
+    year.to_i64() * 100i64 + month.to_i64()
+}
+
+fn pack_ymd(year: u16, month: u8, day: u8) -> i64 {
+    year.to_i64() * 10000i64 + month.to_i64() * 100i64 + day.to_i64()
+}
+
+fn clamp_ym(year: u16, month: u8) -> (u16, u8) {
+    if year < DATA_MIN_YEAR {
+        return (DATA_MIN_YEAR, 1u8)
+    }
+    if year > DATA_MAX_YEAR {
+        return (DATA_MAX_YEAR, 12u8)
+    }
+    (year, month)
+}
+
+fn step_ym(year: u16, month: u8, delta: i64) -> (u16, u8) {
+    let y = year.to_i64()
+    let m = month.to_i64() + delta
+    if m < 1i64 {
+        y -= 1i64
+        m = 12i64
+    } else if m > 12i64 {
+        y += 1i64
+        m = 1i64
+    }
+    if y < DATA_MIN_YEAR.to_i64() {
+        return (DATA_MIN_YEAR, 1u8)
+    }
+    if y > DATA_MAX_YEAR.to_i64() {
+        return (DATA_MAX_YEAR, 12u8)
+    }
+    (y.to_u16(), m.to_u8())
+}
+
+/// Put the current Nepali date (Nepal Time) on the status item's button only when it changed.
+fn refresh(app: objc.Id<NsApplication>, button: objc.Id<NsStatusBarButton>) needs { std.sys.Clock, AppKit, Assoc, std.mem.Arena, objc.AutoreleasePool } {
+    let npt = nepal_now()
+    let en = is_english(app)
+    let title_key = std.time.days_from_civil(npt.date) * 2i64 + if en { 1i64 } else { 0i64 }
+    let unchanged = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.last_title_key")) {
+        .Some(num) => {
+            defer objc.end_autoreleased(move num)
+            AppKit.number_i64_value(num) == title_key
+        }
+        .None => false
+    }
+    if unchanged {
+        return
+    }
+    let title: str = status_title(en)
+    let text: objc.Id<objc.NsString> = try { to_nsstring(title)? } catch { std.Malformed { .. } => return }
+    defer objc.end_autoreleased(move text)
+    AppKit.set_title(button, text)
+    let key_num = AppKit.number_with_i64(AppKit.number_class(), title_key)
+    defer objc.end_autoreleased(move key_num)
+    Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.last_title_key"), key_num, 1u64)
+}
+
+fn add_label(
+    parent: objc.Id<NsView>,
+    text: str,
+    x: f64,
+    y_top: f64,
+    w: f64,
+    h: f64,
+    total_h: f64,
+    alignment: i64,
+    font: objc.Id<NsFont>,
+    color: objc.Id<NsColor>,
+) needs { AppKit, std.mem.Arena, objc.AutoreleasePool } {
+    let ns: objc.Id<objc.NsString> = try { to_nsstring(text)? } catch { std.Malformed { .. } => return }
+    defer objc.end_autoreleased(move ns)
+    let label = AppKit.label_with_string(AppKit.text_field_class(), ns)
+    defer objc.end_autoreleased(move label)
+    let frame = objc.CgRect.new(x, total_h - y_top - h, w, h)
+    AppKit.text_set_frame(label, move frame)
+    AppKit.text_set_alignment(label, alignment)
+    AppKit.text_set_font(label, font)
+    AppKit.text_set_color(label, color)
+    AppKit.add_text_subview(parent, label)
+}
+
+fn add_box(
+    parent: objc.Id<NsView>,
+    x: f64,
+    y_top: f64,
+    w: f64,
+    h: f64,
+    total_h: f64,
+    color: objc.Id<NsColor>,
+    radius: f64,
+) needs { AppKit, objc.AutoreleasePool, objc.ObjcArc } {
+    let box_alloc = AppKit.alloc_view(AppKit.view_class())
+    let box_frame = objc.CgRect.new(x, total_h - y_top - h, w, h)
+    let box = objc.with_id(box_alloc) { v => AppKit.init_view(v, move box_frame) }
+    defer objc.end_autoreleased(move box)
+    AppKit.set_wants_layer(box, true)
+    match AppKit.view_layer(box) {
+        .Some(layer) => {
+            defer objc.end_autoreleased(move layer)
+            let bg = AppKit.cg_color(color)
+            defer objc.end_autoreleased(move bg)
+            AppKit.layer_set_background_color(layer, bg)
+            if radius > 0.0 {
+                AppKit.layer_set_corner_radius(layer, radius)
+            }
+        }
+        .None => ()
+    }
+    AppKit.add_subview(parent, box)
+    objc.release(move box_alloc)
+}
+
+fn add_outline_box(
+    parent: objc.Id<NsView>,
+    x: f64,
+    y_top: f64,
+    w: f64,
+    h: f64,
+    total_h: f64,
+    border_color: objc.Id<NsColor>,
+    border_width: f64,
+    radius: f64,
+) needs { AppKit, objc.AutoreleasePool, objc.ObjcArc } {
+    let box_alloc = AppKit.alloc_view(AppKit.view_class())
+    let box_frame = objc.CgRect.new(x, total_h - y_top - h, w, h)
+    let box = objc.with_id(box_alloc) { v => AppKit.init_view(v, move box_frame) }
+    defer objc.end_autoreleased(move box)
+    AppKit.set_wants_layer(box, true)
+    match AppKit.view_layer(box) {
+        .Some(layer) => {
+            defer objc.end_autoreleased(move layer)
+            let bc = AppKit.cg_color(border_color)
+            defer objc.end_autoreleased(move bc)
+            AppKit.layer_set_border_color(layer, bc)
+            AppKit.layer_set_border_width(layer, border_width)
+            if radius > 0.0 {
+                AppKit.layer_set_corner_radius(layer, radius)
+            }
+        }
+        .None => ()
+    }
+    AppKit.add_subview(parent, box)
+    objc.release(move box_alloc)
+}
+
+fn add_day_button(
+    parent: objc.Id<NsView>,
+    tag: i64,
+    tip: str,
+    x: f64,
+    y_top: f64,
+    w: f64,
+    h: f64,
+    total_h: f64,
+    target: objc.Id<NsNavTarget>,
+    action: objc.ObjcSel,
+) needs { AppKit, std.mem.Arena, objc.AutoreleasePool, objc.ObjcArc } {
+    let empty_ns: objc.Id<objc.NsString> = try { to_nsstring("")? } catch { std.Malformed { .. } => return }
+    defer objc.end_autoreleased(move empty_ns)
+    let btn_alloc = AppKit.alloc_button(AppKit.button_class())
+    let btn_frame = objc.CgRect.new(x, total_h - y_top - h, w, h)
+    let btn = objc.with_id(btn_alloc) { b => AppKit.init_button(b, move btn_frame) }
+    defer objc.end_autoreleased(move btn)
+    AppKit.button_set_title(btn, empty_ns)
+    AppKit.button_set_bordered(btn, false)
+    AppKit.button_set_target(btn, target)
+    AppKit.button_set_action(btn, action)
+    AppKit.button_set_tag(btn, tag)
+    try {
+        let tip_ns = to_nsstring(tip)?
+        defer objc.end_autoreleased(move tip_ns)
+        AppKit.button_set_tooltip(btn, tip_ns)
+    } catch {
+        std.Malformed { .. } => ()
+    }
+    AppKit.add_button_subview(parent, btn)
+    objc.release(move btn_alloc)
+}
+
+fn add_nav_button(
+    parent: objc.Id<NsView>,
+    title: str,
+    tag: i64,
+    x: f64,
+    y_top: f64,
+    w: f64,
+    h: f64,
+    total_h: f64,
+    enabled: bool,
+    font: objc.Id<NsFont>,
+    target: objc.Id<NsNavTarget>,
+    action: objc.ObjcSel,
+) needs { AppKit, std.mem.Arena, objc.AutoreleasePool, objc.ObjcArc } {
+    let ns: objc.Id<objc.NsString> = try { to_nsstring(title)? } catch { std.Malformed { .. } => return }
+    defer objc.end_autoreleased(move ns)
+    let btn_alloc = AppKit.alloc_button(AppKit.button_class())
+    let btn_frame = objc.CgRect.new(x, total_h - y_top - h, w, h)
+    let btn = objc.with_id(btn_alloc) { b => AppKit.init_button(b, move btn_frame) }
+    defer objc.end_autoreleased(move btn)
+    AppKit.button_set_title(btn, ns)
+    AppKit.button_set_bordered(btn, true)
+    AppKit.button_set_font(btn, font)
+    AppKit.button_set_target(btn, target)
+    AppKit.button_set_action(btn, action)
+    AppKit.button_set_tag(btn, tag)
+    AppKit.button_set_enabled(btn, enabled)
+    AppKit.add_button_subview(parent, btn)
+    objc.release(move btn_alloc)
+}
+
+fn build_tooltip(d: NepaliDate, ad_d: Option<std.time.Date>, info: DayInfo) -> str {
+    let out = format_ne(d)
+    match ad_d {
+        .Some(ad) => {
+            out.push(" · ")
+            out.push(std.time.format_date(ad))
+        }
+        .None => ()
+    }
+    if info.tithi != "" {
+        out.push("\nतिथि: ")
+        out.push(info.tithi)
+    }
+    if info.sunrise != "" && info.sunset != "" {
+        out.push("\nसूर्योदय: ")
+        out.push(info.sunrise)
+        out.push(" · सूर्यास्त: ")
+        out.push(info.sunset)
+    }
+    if info.festival != "" {
+        out.push("\n")
+        out.push(info.festival)
+    }
+    if info.festival_en != "" {
+        out.push("\n")
+        out.push(info.festival_en)
+    }
+    out
+}
+
+/// Build the NSView rendering one BS month with clickable day cells and a selected-day detail panel.
+fn build_calendar_view(app: objc.Id<NsApplication>, today: NepaliDate, selected: NepaliDate, info: MonthInfo) -> objc.Retained<NsView> needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
+    let first_wd = info.first_weekday.to_u64()
+    let month_len = info.length.to_u64()
+    let grid_top = CAL_PAD_TOP + CAL_TITLE_H + CAL_SUBTITLE_H + CAL_HEADER_GAP + CAL_WEEKDAY_H + CAL_WEEKDAY_GAP
+    let total_h = CAL_HEIGHT
+
+    let view_alloc = AppKit.alloc_view(AppKit.view_class())
+    let view_frame = objc.CgRect.new(0.0, 0.0, CAL_WIDTH, total_h)
+    let view_id = objc.with_id(view_alloc) { v => AppKit.init_view(v, move view_frame) }
+    defer objc.end_autoreleased(move view_id)
+
+    let font_cls = AppKit.font_class()
+    let color_cls = AppKit.color_class()
+
+    let title_font = AppKit.system_font(font_cls, 16.0, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move title_font)
+    let subtitle_font = AppKit.system_font(font_cls, 11.0, FONT_WEIGHT_REGULAR)
+    defer objc.end_autoreleased(move subtitle_font)
+    let nav_font = AppKit.system_font(font_cls, 12.0, FONT_WEIGHT_MEDIUM)
+    defer objc.end_autoreleased(move nav_font)
+    let weekday_font = AppKit.system_font(font_cls, 10.5, FONT_WEIGHT_MEDIUM)
+    defer objc.end_autoreleased(move weekday_font)
+    let day_font = AppKit.system_font(font_cls, 13.5, FONT_WEIGHT_MEDIUM)
+    defer objc.end_autoreleased(move day_font)
+    let today_day_font = AppKit.system_font(font_cls, 13.5, FONT_WEIGHT_BOLD)
+    defer objc.end_autoreleased(move today_day_font)
+    let ad_font = AppKit.system_font(font_cls, 8.5, FONT_WEIGHT_REGULAR)
+    defer objc.end_autoreleased(move ad_font)
+    let today_ad_font = AppKit.system_font(font_cls, 8.5, FONT_WEIGHT_MEDIUM)
+    defer objc.end_autoreleased(move today_ad_font)
+    let note_font = AppKit.system_font(font_cls, 11.0, FONT_WEIGHT_REGULAR)
+    defer objc.end_autoreleased(move note_font)
+    let detail_title_font = AppKit.system_font(font_cls, 14.5, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move detail_title_font)
+    let micro_font = AppKit.system_font(font_cls, 9.5, FONT_WEIGHT_MEDIUM)
+    defer objc.end_autoreleased(move micro_font)
+    let chip_val_font = AppKit.system_font(font_cls, 12.0, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move chip_val_font)
+    let chip_mono_font = AppKit.mono_digit_font(font_cls, 11.5, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move chip_mono_font)
+    let clock_font = AppKit.mono_digit_font(font_cls, 16.0, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move clock_font)
+    let event_np_font = AppKit.system_font(font_cls, 11.5, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move event_np_font)
+    let event_en_font = AppKit.system_font(font_cls, 10.0, FONT_WEIGHT_REGULAR)
+    defer objc.end_autoreleased(move event_en_font)
+
+    let label_color = AppKit.label_color(color_cls)
+    defer objc.end_autoreleased(move label_color)
+    let secondary_color = AppKit.secondary_label_color(color_cls)
+    defer objc.end_autoreleased(move secondary_color)
+    let red_color = AppKit.system_red_color(color_cls)
+    defer objc.end_autoreleased(move red_color)
+    let white_color = AppKit.white_color(color_cls)
+    defer objc.end_autoreleased(move white_color)
+    let soft_white = AppKit.color_with_white(color_cls, 1.0, 0.85)
+    defer objc.end_autoreleased(move soft_white)
+    let divider_color = AppKit.color_with_white(color_cls, 0.5, 0.25)
+    defer objc.end_autoreleased(move divider_color)
+    let card_bg = AppKit.color_with_rgba(color_cls, 0.5, 0.5, 0.55, 0.14)
+    defer objc.end_autoreleased(move card_bg)
+    let hol_card_bg = AppKit.color_with_rgba(color_cls, 1.0, 0.27, 0.23, 0.14)
+    defer objc.end_autoreleased(move hol_card_bg)
+    let hol_badge_bg = AppKit.color_with_rgba(color_cls, 1.0, 0.27, 0.23, 0.22)
+    defer objc.end_autoreleased(move hol_badge_bg)
+
+    let en = is_english(app)
+    let m_idx = (info.month - 1u8).to_u64()
+    let title = if en {
+        "${MONTHS_EN[m_idx]} ${info.year}"
+    } else {
+        "${MONTHS_NE[m_idx]} ${number_ne(info.year.to_u64())}"
+    }
+    let ad_span = format_ad_span(info)
+    let subtitle = if en {
+        if ad_span == "" { MONTHS_NE[m_idx] } else { "${MONTHS_NE[m_idx]} · ${ad_span}" }
+    } else {
+        if ad_span == "" { MONTHS_EN[m_idx] } else { "${MONTHS_EN[m_idx]} · ${ad_span}" }
+    }
+
+    let content_w = CAL_WIDTH - CAL_PAD_X * 2.0
+    add_label(view_id, title, CAL_PAD_X, CAL_PAD_TOP, 148.0, CAL_TITLE_H, total_h, TEXT_ALIGN_LEFT, title_font, label_color)
+    add_label(view_id, subtitle, CAL_PAD_X, CAL_PAD_TOP + CAL_TITLE_H, 152.0, CAL_SUBTITLE_H, total_h, TEXT_ALIGN_LEFT, subtitle_font, secondary_color)
+
+    let nav_target = Bridge.nav_target()
+    defer objc.end_autoreleased(move nav_target)
+    let nav_sel = objc.Runtime.sel_register(std.ffi.cstr_static("onNav:"))
+    let can_prev = !(info.year == DATA_MIN_YEAR && info.month == 1u8)
+    let can_next = !(info.year == DATA_MAX_YEAR && info.month == 12u8)
+    let is_curr_month = info.year == today.year && info.month == today.month
+    let toggle_label = if en { "ने" } else { "EN" }
+    let today_label = if en { "Today" } else { "आज" }
+    let right_edge = CAL_WIDTH - CAL_PAD_X
+    add_nav_button(view_id, toggle_label, LANG_TOGGLE_TAG, right_edge - 140.0, CAL_PAD_TOP + 6.0, 30.0, 24.0, total_h, true, micro_font, nav_target, nav_sel)
+    add_nav_button(view_id, "‹", -1i64, right_edge - 107.0, CAL_PAD_TOP + 6.0, 26.0, 24.0, total_h, can_prev, nav_font, nav_target, nav_sel)
+    add_nav_button(view_id, today_label, 0i64, right_edge - 78.0, CAL_PAD_TOP + 6.0, 49.0, 24.0, total_h, !is_curr_month, nav_font, nav_target, nav_sel)
+    add_nav_button(view_id, "›", 1i64, right_edge - 26.0, CAL_PAD_TOP + 6.0, 26.0, 24.0, total_h, can_next, nav_font, nav_target, nav_sel)
+
+    let weekday_top = CAL_PAD_TOP + CAL_TITLE_H + CAL_SUBTITLE_H + CAL_HEADER_GAP
+    let col: u64 = 0u64
+    while col < 7u64 {
+        let wx = CAL_PAD_X + col.to_f64() * CAL_CELL_W
+        let wd_name = if en { WEEKDAYS_SHORT_EN[col] } else { WEEKDAYS_SHORT_NE[col] }
+        if col == 0u64 || col == 6u64 {
+            add_label(view_id, wd_name, wx, weekday_top, CAL_CELL_W, CAL_WEEKDAY_H, total_h, TEXT_ALIGN_CENTER, weekday_font, red_color)
+        } else {
+            add_label(view_id, wd_name, wx, weekday_top, CAL_CELL_W, CAL_WEEKDAY_H, total_h, TEXT_ALIGN_CENTER, weekday_font, secondary_color)
+        }
+        col += 1u64
+    }
+
+    let any_data = false
+    let day: u64 = 1u64
+    while day <= month_len {
+        let slot = first_wd + day - 1u64
+        let c = slot % 7u64
+        let r = slot / 7u64
+        let cx = CAL_PAD_X + c.to_f64() * CAL_CELL_W
+        let cy_top = grid_top + r.to_f64() * CAL_CELL_H
+        let is_today = day == today.day.to_u64() && info.year == today.year && info.month == today.month
+        let is_selected = day == selected.day.to_u64() && info.year == selected.year && info.month == selected.month
+        let dinfo = day_info(info.year, info.month, day.to_u8())
+        let is_red = c == 0u64 || c == 6u64 || dinfo.holiday
+        if dinfo.tithi != "" || dinfo.festival != "" || dinfo.holiday {
+            any_data = true
+        }
+
+        if is_today {
+            add_box(view_id, cx + 3.0, cy_top + 1.0, CAL_CELL_W - 6.0, CAL_CELL_H - 2.0, total_h, red_color, 8.0)
+        } else if is_selected {
+            if is_red {
+                add_outline_box(view_id, cx + 3.0, cy_top + 1.0, CAL_CELL_W - 6.0, CAL_CELL_H - 2.0, total_h, red_color, 1.5, 8.0)
+            } else {
+                add_outline_box(view_id, cx + 3.0, cy_top + 1.0, CAL_CELL_W - 6.0, CAL_CELL_H - 2.0, total_h, secondary_color, 1.5, 8.0)
+            }
+        }
+
+        let day_text = if en {
+            let s: str = ""
+            std.text.push_u64(mut s, day)
+            s
+        } else {
+            number_ne(day)
+        }
+        if is_today {
+            add_label(view_id, day_text, cx, cy_top + 2.0, CAL_CELL_W, 18.0, total_h, TEXT_ALIGN_CENTER, today_day_font, white_color)
+        } else if is_red {
+            add_label(view_id, day_text, cx, cy_top + 2.0, CAL_CELL_W, 18.0, total_h, TEXT_ALIGN_CENTER, day_font, red_color)
+        } else {
+            add_label(view_id, day_text, cx, cy_top + 2.0, CAL_CELL_W, 18.0, total_h, TEXT_ALIGN_CENTER, day_font, label_color)
+        }
+
+        let ad_d = ad_date_from_civil(info.first_ad_day + (day - 1u64).to_i64())
+        match ad_d {
+            .Some(ad_val) => {
+                let ad_str: str = ""
+                std.text.push_u64(mut ad_str, ad_val.day.to_u64())
+                if is_today {
+                    add_label(view_id, ad_str, cx, cy_top + 19.0, CAL_CELL_W, 11.0, total_h, TEXT_ALIGN_CENTER, today_ad_font, soft_white)
+                } else {
+                    add_label(view_id, ad_str, cx, cy_top + 19.0, CAL_CELL_W, 11.0, total_h, TEXT_ALIGN_CENTER, ad_font, secondary_color)
+                }
+            }
+            .None => ()
+        }
+
+        if dinfo.festival != "" {
+            if is_today {
+                add_box(view_id, cx + (CAL_CELL_W - 4.0) / 2.0, cy_top + 31.0, 4.0, 4.0, total_h, white_color, 2.0)
+            } else if dinfo.holiday {
+                add_box(view_id, cx + (CAL_CELL_W - 4.0) / 2.0, cy_top + 31.0, 4.0, 4.0, total_h, red_color, 2.0)
+            } else {
+                add_box(view_id, cx + (CAL_CELL_W - 3.5) / 2.0, cy_top + 31.25, 3.5, 3.5, total_h, secondary_color, 1.75)
+            }
+        }
+
+        // Transparent clickable button over the day cell (also carries native hover tooltip)
+        let cell_date = NepaliDate { year: info.year, month: info.month, day: day.to_u8(), weekday: c.to_u8() }
+        let tip_str = build_tooltip(cell_date, ad_d, dinfo)
+        add_day_button(view_id, DAY_TAG_BASE + day.to_i64(), tip_str, cx, cy_top, CAL_CELL_W, CAL_CELL_H, total_h, nav_target, nav_sel)
+
+        day += 1u64
+    }
+
+    // Divider and redesigned selected-day details panel
+    let list_top = grid_top + 6.0 * CAL_CELL_H + 6.0
+    add_box(view_id, CAL_PAD_X, list_top, content_w, 1.0, total_h, divider_color, 0.0)
+
+    let sel_info = day_info(selected.year, selected.month, selected.day)
+    let sel_is_weekend = selected.weekday == 0u8 || selected.weekday == 6u8
+    let sel_is_badge = sel_info.holiday || sel_is_weekend
+
+    // 1. Date header row with optional holiday/weekend pill badge on the right
+    let badge_w = if en { 90.0 } else { 86.0 }
+    let head_w = if sel_is_badge { content_w - badge_w - 8.0 } else { content_w }
+    let sel_title = if en { format_en_long(selected) } else { format_ne_long(selected) }
+    add_label(view_id, sel_title, CAL_PAD_X, list_top + 10.0, head_w, 21.0, total_h, TEXT_ALIGN_LEFT, detail_title_font, label_color)
+    let sel_alt = if en { format_ne(selected) } else { format_en(selected) }
+    let sel_ad_line = match to_date(selected) {
+        .Some(ad_val) => "${sel_alt} · ${std.time.format_date(ad_val)}"
+        .None => sel_alt
+    }
+    add_label(view_id, sel_ad_line, CAL_PAD_X, list_top + 31.0, head_w, 16.0, total_h, TEXT_ALIGN_LEFT, subtitle_font, secondary_color)
+    if sel_is_badge {
+        let badge_x = CAL_PAD_X + content_w - badge_w
+        add_box(view_id, badge_x, list_top + 16.0, badge_w, 22.0, total_h, hol_badge_bg, 6.0)
+        let badge_txt = if sel_info.holiday {
+            if en { "Public Holiday" } else { "सार्वजनिक बिदा" }
+        } else {
+            if en { "Weekend" } else { "साप्ताहिक बिदा" }
+        }
+        add_label(view_id, badge_txt, badge_x, list_top + 19.0, badge_w, 16.0, total_h, TEXT_ALIGN_CENTER, micro_font, red_color)
+    }
+
+    // 2. Two-column tithi / sunrise-sunset strip (or pending-release card for BS 2084)
+    if !any_data {
+        add_box(view_id, CAL_PAD_X, list_top + 56.0, content_w, 92.0, total_h, card_bg, 8.0)
+        let pending_title = if en {
+            "BS ${info.year} events & tithi not published yet"
+        } else {
+            "${number_ne(info.year.to_u64())} का तिथि र पर्व विवरण प्रकाशित भएको छैन"
+        }
+        add_label(view_id, pending_title, CAL_PAD_X + 12.0, list_top + 78.0, content_w - 24.0, 20.0, total_h, TEXT_ALIGN_CENTER, event_np_font, label_color)
+        add_label(view_id, "Pending official release", CAL_PAD_X + 12.0, list_top + 102.0, content_w - 24.0, 16.0, total_h, TEXT_ALIGN_CENTER, event_en_font, secondary_color)
+    } else {
+        let chip_gap = 8.0
+        let chip_w = (content_w - chip_gap) / 2.0
+        let chip_y = list_top + 54.0
+        let chip_h = 40.0
+
+        add_box(view_id, CAL_PAD_X, chip_y, chip_w, chip_h, total_h, card_bg, 8.0)
+        let tithi_lbl = if en { "Tithi" } else { "तिथि" }
+        add_label(view_id, tithi_lbl, CAL_PAD_X + 10.0, chip_y + 5.0, chip_w - 20.0, 13.0, total_h, TEXT_ALIGN_LEFT, micro_font, secondary_color)
+        let ti_val = if sel_info.tithi != "" { sel_info.tithi } else { "—" }
+        add_label(view_id, ti_val, CAL_PAD_X + 10.0, chip_y + 19.0, chip_w - 20.0, 16.0, total_h, TEXT_ALIGN_LEFT, chip_val_font, label_color)
+
+        let rx = CAL_PAD_X + chip_w + chip_gap
+        add_box(view_id, rx, chip_y, chip_w, chip_h, total_h, card_bg, 8.0)
+        let sun_lbl = if en { "☀ Sunrise – Sunset" } else { "☀ सूर्योदय – सूर्यास्त" }
+        add_label(view_id, sun_lbl, rx + 10.0, chip_y + 5.0, chip_w - 20.0, 13.0, total_h, TEXT_ALIGN_LEFT, micro_font, secondary_color)
+        let sun_val = if sel_info.sunrise != "" && sel_info.sunset != "" {
+            "${sel_info.sunrise} – ${sel_info.sunset}"
+        } else {
+            "—"
+        }
+        add_label(view_id, sun_val, rx + 10.0, chip_y + 19.0, chip_w - 20.0, 16.0, total_h, TEXT_ALIGN_LEFT, chip_mono_font, label_color)
+
+        // 3. Festival / Event card with tight primary + secondary pairing
+        let ev_y = list_top + 102.0
+        let ev_h = 48.0
+        let has_ev = sel_info.festival != "" || sel_info.festival_en != ""
+        if has_ev {
+            if sel_info.holiday {
+                add_box(view_id, CAL_PAD_X, ev_y, content_w, ev_h, total_h, hol_card_bg, 8.0)
+            } else {
+                add_box(view_id, CAL_PAD_X, ev_y, content_w, ev_h, total_h, card_bg, 8.0)
+            }
+            if en && sel_info.festival_en != "" {
+                if sel_info.holiday {
+                    add_label(view_id, sel_info.festival_en, CAL_PAD_X + 10.0, ev_y + 7.0, content_w - 20.0, 18.0, total_h, TEXT_ALIGN_LEFT, event_np_font, red_color)
+                } else {
+                    add_label(view_id, sel_info.festival_en, CAL_PAD_X + 10.0, ev_y + 7.0, content_w - 20.0, 18.0, total_h, TEXT_ALIGN_LEFT, event_np_font, label_color)
+                }
+                if sel_info.festival != "" {
+                    add_label(view_id, sel_info.festival, CAL_PAD_X + 10.0, ev_y + 26.0, content_w - 20.0, 16.0, total_h, TEXT_ALIGN_LEFT, event_en_font, secondary_color)
+                }
+            } else if sel_info.festival != "" {
+                if sel_info.holiday {
+                    add_label(view_id, sel_info.festival, CAL_PAD_X + 10.0, ev_y + 7.0, content_w - 20.0, 18.0, total_h, TEXT_ALIGN_LEFT, event_np_font, red_color)
+                } else {
+                    add_label(view_id, sel_info.festival, CAL_PAD_X + 10.0, ev_y + 7.0, content_w - 20.0, 18.0, total_h, TEXT_ALIGN_LEFT, event_np_font, label_color)
+                }
+                if sel_info.festival_en != "" {
+                    add_label(view_id, sel_info.festival_en, CAL_PAD_X + 10.0, ev_y + 26.0, content_w - 20.0, 16.0, total_h, TEXT_ALIGN_LEFT, event_en_font, secondary_color)
+                }
+            } else {
+                if sel_info.holiday {
+                    add_label(view_id, sel_info.festival_en, CAL_PAD_X + 10.0, ev_y + 7.0, content_w - 20.0, 18.0, total_h, TEXT_ALIGN_LEFT, event_np_font, red_color)
+                } else {
+                    add_label(view_id, sel_info.festival_en, CAL_PAD_X + 10.0, ev_y + 7.0, content_w - 20.0, 18.0, total_h, TEXT_ALIGN_LEFT, event_np_font, label_color)
+                }
+            }
+        } else {
+            add_box(view_id, CAL_PAD_X, ev_y, content_w, ev_h, total_h, card_bg, 8.0)
+            let no_ev = if en { "No festivals or events" } else { "कुनै पर्व/कार्यक्रम छैन" }
+            add_label(view_id, no_ev, CAL_PAD_X + 10.0, ev_y + 15.0, content_w - 20.0, 18.0, total_h, TEXT_ALIGN_CENTER, note_font, secondary_color)
+        }
+    }
+
+    // 4. Live Nepal clock card with monospaced seconds + timezone offset on the right
+    let clk_y = list_top + 158.0
+    let clk_h = 42.0
+    add_box(view_id, CAL_PAD_X, clk_y, content_w, clk_h, total_h, card_bg, 8.0)
+    try {
+        let clock_ns = to_nsstring(nepal_time_text())?
+        defer objc.end_autoreleased(move clock_ns)
+        let clock_lbl = AppKit.label_with_string(AppKit.text_field_class(), clock_ns)
+        defer objc.end_autoreleased(move clock_lbl)
+        let clock_frame = objc.CgRect.new(CAL_PAD_X + 12.0, total_h - (clk_y + 10.0) - 22.0, 130.0, 22.0)
+        AppKit.text_set_frame(clock_lbl, move clock_frame)
+        AppKit.text_set_alignment(clock_lbl, TEXT_ALIGN_LEFT)
+        AppKit.text_set_font(clock_lbl, clock_font)
+        AppKit.text_set_color(clock_lbl, label_color)
+        AppKit.add_text_subview(view_id, clock_lbl)
+        Assoc.set_associated_text(app, std.ffi.cstr_static("nepali_date.clock_label"), clock_lbl, 1u64)
+    } catch {
+        std.Malformed { .. } => ()
+    }
+    let clk_hdr = if en { "Nepal Time · NPT" } else { "नेपाल समय · NPT" }
+    add_label(view_id, clk_hdr, CAL_PAD_X + 138.0, clk_y + 7.0, content_w - 150.0, 14.0, total_h, TEXT_ALIGN_RIGHT, micro_font, secondary_color)
+    try {
+        let diff_ns = to_nsstring(nepal_diff_text())?
+        defer objc.end_autoreleased(move diff_ns)
+        let diff_lbl = AppKit.label_with_string(AppKit.text_field_class(), diff_ns)
+        defer objc.end_autoreleased(move diff_lbl)
+        let diff_frame = objc.CgRect.new(CAL_PAD_X + 130.0, total_h - (clk_y + 22.0) - 14.0, content_w - 142.0, 14.0)
+        AppKit.text_set_frame(diff_lbl, move diff_frame)
+        AppKit.text_set_alignment(diff_lbl, TEXT_ALIGN_RIGHT)
+        AppKit.text_set_font(diff_lbl, micro_font)
+        AppKit.text_set_color(diff_lbl, secondary_color)
+        AppKit.add_text_subview(view_id, diff_lbl)
+        Assoc.set_associated_text(app, std.ffi.cstr_static("nepali_date.clock_diff_label"), diff_lbl, 1u64)
+    } catch {
+        std.Malformed { .. } => ()
+    }
+
+    view_alloc
+}
+
+fn render_month_in_container(app: objc.Id<NsApplication>, today: NepaliDate, selected: NepaliDate, year: u16, month: u8) needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
+    let (cy, cm) = clamp_ym(year, month)
+    match Assoc.get_associated_view(app, std.ffi.cstr_static("nepali_date.cal_container")) {
+        .Some(container) => {
+            defer objc.end_autoreleased(move container)
+            Bridge.clear_subviews(container)
+            match month_info(cy, cm) {
+                .Some(info) => {
+                    let cal_view = build_calendar_view(app, today, selected, info)
+                    defer objc.release(move cal_view)
+                    objc.with_id(cal_view) { cv => AppKit.add_subview(container, cv) }
+                    let ym_num = AppKit.number_with_i64(AppKit.number_class(), pack_ym(cy, cm))
+                    defer objc.end_autoreleased(move ym_num)
+                    Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.view_ym"), ym_num, 1u64)
+                    let sel_num = AppKit.number_with_i64(AppKit.number_class(), pack_ymd(selected.year, selected.month, selected.day))
+                    defer objc.end_autoreleased(move sel_num)
+                    Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.selected_ymd"), sel_num, 1u64)
+                }
+                .None => ()
+            }
+        }
+        .None => ()
+    }
+}
+
+/// Update status bar title (when changed), and update live clock labels only while the menu is open.
+fn refresh_from_status_bar() needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
+    let app = AppKit.shared_application(AppKit.application_class())
+    defer objc.end_autoreleased(move app)
+    match Assoc.get_associated(app, std.ffi.cstr_static("nepali_date.status_item")) {
+        .Some(item) => {
+            defer objc.end_autoreleased(move item)
+            let button = AppKit.status_button(item)
+            defer objc.end_autoreleased(move button)
+            refresh(app, button)
+
+            if Bridge.is_menu_open() == 0i64 {
+                return
+            }
+
+            let npt = nepal_now()
+            let today_civil = std.time.days_from_civil(npt.date)
+            let stale = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.last_day")) {
+                .Some(num) => {
+                    defer objc.end_autoreleased(move num)
+                    AppKit.number_i64_value(num) != today_civil
+                }
+                .None => true
+            }
+            if stale {
+                match from_date(npt.date) {
+                    .Some(d) => {
+                        let (vy, vm) = clamp_ym(d.year, d.month)
+                        render_month_in_container(app, d, d, vy, vm)
+                        let day_num = AppKit.number_with_i64(AppKit.number_class(), today_civil)
+                        defer objc.end_autoreleased(move day_num)
+                        Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.last_day"), day_num, 1u64)
+                    }
+                    .None => ()
+                }
+                return
+            }
+
+            match Assoc.get_associated_text(app, std.ffi.cstr_static("nepali_date.clock_label")) {
+                .Some(clock_lbl) => {
+                    defer objc.end_autoreleased(move clock_lbl)
+                    try {
+                        let c_ns = to_nsstring(nepal_time_text())?
+                        defer objc.end_autoreleased(move c_ns)
+                        AppKit.text_set_string(clock_lbl, c_ns)
+                    } catch {
+                        std.Malformed { .. } => ()
+                    }
+                }
+                .None => ()
+            }
+            match Assoc.get_associated_text(app, std.ffi.cstr_static("nepali_date.clock_diff_label")) {
+                .Some(diff_lbl) => {
+                    defer objc.end_autoreleased(move diff_lbl)
+                    try {
+                        let d_ns = to_nsstring(nepal_diff_text())?
+                        defer objc.end_autoreleased(move d_ns)
+                        AppKit.text_set_string(diff_lbl, d_ns)
+                    } catch {
+                        std.Malformed { .. } => ()
+                    }
+                }
+                .None => ()
+            }
+        }
+        .None => ()
+    }
+}
+
+/// While menu is open: tick every second (XX:XX:XX.050 NPT). While closed: sleep until midnight NPT.
+fn schedule_tick() needs { std.sys.Clock, Bridge } {
+    let npt = nepal_now()
+    let delta = if Bridge.is_menu_open() != 0i64 {
+        ns_until_next_second(npt)
+    } else {
+        ns_until_next_midnight(npt)
+    }
+    Bridge.schedule_ns(delta)
+}
+
+/// Main-queue reusable timer callback.
+@c_fn("nepali_date_tick_cb")
+pub fn tick_cb(_ctx: Option<std.ffi.Ptr<u8>>) {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        std.sys.Clock.Live,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        objc.with_autorelease_pool(|| {
+            refresh_from_status_bar()
+            schedule_tick()
+        })
+    }
+}
+
+/// Immediate refresh and timer re-arm when the Mac wakes from sleep.
+@c_fn("nepali_date_wake_cb")
+pub fn wake_cb() {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        std.sys.Clock.Live,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        objc.with_autorelease_pool(|| {
+            refresh_from_status_bar()
+            schedule_tick()
+        })
+    }
+}
+
+/// Build the calendar grid lazily when the menu opens and start 1-second clock ticking.
+@c_fn("nepali_date_menu_open_cb")
+pub fn menu_open_cb() {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        std.sys.Clock.Live,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        objc.with_autorelease_pool(|| {
+            let app = AppKit.shared_application(AppKit.application_class())
+            defer objc.end_autoreleased(move app)
+            let npt = nepal_now()
+            match from_date(npt.date) {
+                .Some(d) => {
+                    let (vy, vm) = clamp_ym(d.year, d.month)
+                    render_month_in_container(app, d, d, vy, vm)
+                    let day_num = AppKit.number_with_i64(AppKit.number_class(), std.time.days_from_civil(npt.date))
+                    defer objc.end_autoreleased(move day_num)
+                    Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.last_day"), day_num, 1u64)
+                }
+                .None => ()
+            }
+            refresh_from_status_bar()
+            schedule_tick()
+        })
+    }
+}
+
+/// Free all calendar subviews & clock refs when the menu closes, and sleep until midnight NPT.
+@c_fn("nepali_date_menu_close_cb")
+pub fn menu_close_cb() {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        std.sys.Clock.Live,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        objc.with_autorelease_pool(|| {
+            let app = AppKit.shared_application(AppKit.application_class())
+            defer objc.end_autoreleased(move app)
+            Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_label"))
+            Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_diff_label"))
+            match Assoc.get_associated_view(app, std.ffi.cstr_static("nepali_date.cal_container")) {
+                .Some(container) => {
+                    defer objc.end_autoreleased(move container)
+                    Bridge.clear_subviews(container)
+                }
+                .None => ()
+            }
+            schedule_tick()
+        })
+    }
+}
+
+fn make_nepali_date(year: u16, month: u8, day: u8) -> Option<NepaliDate> {
+    let days = to_days(year, month, day)?
+    from_days(days)
+}
+
+/// Button action callback from calendar_bridge.c: -1 prev, 0 today, +1 next, 101..132 select day.
+@c_fn("nepali_date_nav_cb")
+pub fn nav_cb(tag: i64) {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        std.sys.Clock.Live,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        objc.with_autorelease_pool(|| {
+            let npt = nepal_now()
+            let today = match from_date(npt.date) {
+                .Some(d) => d
+                .None => return
+            }
+            let app = AppKit.shared_application(AppKit.application_class())
+            defer objc.end_autoreleased(move app)
+
+            let (curr_y, curr_m) = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.view_ym")) {
+                .Some(num) => {
+                    defer objc.end_autoreleased(move num)
+                    let v = AppKit.number_i64_value(num)
+                    ((v / 100i64).to_u16(), (v % 100i64).to_u8())
+                }
+                .None => (today.year, today.month)
+            }
+
+            if tag == LANG_TOGGLE_TAG {
+                let next_en = if is_english(app) { 0i64 } else { 1i64 }
+                let lang_num = AppKit.number_with_i64(AppKit.number_class(), next_en)
+                defer objc.end_autoreleased(move lang_num)
+                Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.lang_en"), lang_num, 1u64)
+
+                match Assoc.get_associated(app, std.ffi.cstr_static("nepali_date.status_item")) {
+                    .Some(item) => {
+                        defer objc.end_autoreleased(move item)
+                        let btn = AppKit.status_button(item)
+                        defer objc.end_autoreleased(move btn)
+                        refresh(app, btn)
+                    }
+                    .None => ()
+                }
+
+                let sel_now = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.selected_ymd")) {
+                    .Some(num) => {
+                        defer objc.end_autoreleased(move num)
+                        let v = AppKit.number_i64_value(num)
+                        make_nepali_date((v / 10000i64).to_u16(), ((v / 100i64) % 100i64).to_u8(), (v % 100i64).to_u8()) ?? today
+                    }
+                    .None => today
+                }
+                render_month_in_container(app, today, sel_now, curr_y, curr_m)
+                return
+            }
+
+            if tag >= DAY_TAG_BASE + 1i64 && tag <= DAY_TAG_BASE + 32i64 {
+                let clicked_day = (tag - DAY_TAG_BASE).to_u8()
+                match make_nepali_date(curr_y, curr_m, clicked_day) {
+                    .Some(sel) => render_month_in_container(app, today, sel, curr_y, curr_m)
+                    .None => ()
+                }
+                return
+            }
+
+            let (next_y, next_m) = if tag == 0i64 {
+                clamp_ym(today.year, today.month)
+            } else {
+                step_ym(curr_y, curr_m, tag)
+            }
+            let next_sel = if tag == 0i64 || (next_y == today.year && next_m == today.month) {
+                today
+            } else {
+                match make_nepali_date(next_y, next_m, 1u8) {
+                    .Some(first_d) => first_d
+                    .None => today
+                }
+            }
+            render_month_in_container(app, today, next_sel, next_y, next_m)
+        })
+    }
+}
+
+/// Install a lightweight menu shell; calendar subviews are built lazily on menuWillOpen: and freed on menuDidClose:.
+fn install_menu(app: objc.Id<NsApplication>, item: objc.Id<NsStatusItem>) needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
+    let npt = nepal_now()
+    let quit_ns: objc.Id<objc.NsString> = try { to_nsstring("Quit")? } catch { std.Malformed { .. } => return }
+    defer objc.end_autoreleased(move quit_ns)
+    let empty_ns: objc.Id<objc.NsString> = try { to_nsstring("")? } catch { std.Malformed { .. } => return }
+    defer objc.end_autoreleased(move empty_ns)
+
+    let quit_sel = objc.Runtime.sel_register(std.ffi.cstr_static("terminate:"))
+
+    let menu_alloc = AppKit.alloc_menu(AppKit.menu_class())
+    defer objc.release(move menu_alloc)
+    let menu = objc.with_id(menu_alloc) { m => AppKit.init_menu(m) }
+    defer objc.end_autoreleased(move menu)
+    Bridge.set_menu_delegate(menu)
+
+    let cont_alloc = AppKit.alloc_view(AppKit.view_class())
+    defer objc.release(move cont_alloc)
+    let cont_frame = objc.CgRect.new(0.0, 0.0, CAL_WIDTH, CAL_HEIGHT)
+    let cont_id = objc.with_id(cont_alloc) { v => AppKit.init_view(v, move cont_frame) }
+    defer objc.end_autoreleased(move cont_id)
+    Assoc.set_associated_view(app, std.ffi.cstr_static("nepali_date.cal_container"), cont_id, 1u64)
+
+    let cal_alloc = AppKit.alloc_menu_item(AppKit.menu_item_class())
+    defer objc.release(move cal_alloc)
+    let cal_item = objc.with_id(cal_alloc) { mi => AppKit.init_menu_item(mi, empty_ns, quit_sel, empty_ns) }
+    defer objc.end_autoreleased(move cal_item)
+    AppKit.set_view(cal_item, cont_id)
+    AppKit.add_item(menu, cal_item)
+
+    let separator = AppKit.separator_item(AppKit.menu_item_class())
+    defer objc.end_autoreleased(move separator)
+    AppKit.add_item(menu, separator)
+
+    let quit_alloc = AppKit.alloc_menu_item(AppKit.menu_item_class())
+    defer objc.release(move quit_alloc)
+    let quit_item = objc.with_id(quit_alloc) { mi => AppKit.init_menu_item(mi, quit_ns, quit_sel, empty_ns) }
+    defer objc.end_autoreleased(move quit_item)
+    AppKit.add_item(menu, quit_item)
+
+    AppKit.set_menu(item, menu)
+
+    let day_num = AppKit.number_with_i64(AppKit.number_class(), std.time.days_from_civil(npt.date))
+    defer objc.end_autoreleased(move day_num)
+    Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.last_day"), day_num, 1u64)
+}
+
+fn run_app() needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } fails { std.sys.IoError } {
+    let app = AppKit.shared_application(AppKit.application_class())
+    defer objc.end_autoreleased(move app)
+    let _ = AppKit.set_activation_policy(app, 1i64)
+
+    objc.with_autorelease_pool(|| {
+        let bar = AppKit.system_status_bar(AppKit.status_bar_class())
+        defer objc.end_autoreleased(move bar)
+        let item = AppKit.status_item_with_length(bar, -1.0)
+        defer objc.end_autoreleased(move item)
+        Assoc.set_associated(app, std.ffi.cstr_static("nepali_date.status_item"), item, 1u64)
+
+        let button = AppKit.status_button(item)
+        defer objc.end_autoreleased(move button)
+
+        refresh(app, button)
+        install_menu(app, item)
+        Bridge.register_wake_observer()
+        Bridge.register_login_item()
+        schedule_tick()
+    })
+
+    AppKit.run(app)
+}
+
+pub fn main() -> u8 needs { std.sys.Clock } {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        try {
+            run_app()?
+            0u8
+        } catch {
+            std.sys.IoError { .. } => 1u8,
+        }
+    }
+}
+
+test "formats the menu-bar title" {
+    let d = NepaliDate { year: 2083u16, month: 9u8, day: 15u8, weekday: 3u8 }
+    assert format_ne(d) == "२०८३ पौष १५"
+}
+
+test "steps and clamps months inside BS 2083..2084" {
+    assert step_ym(2083u16, 1u8, -1i64) == (2083u16, 1u8)
+    assert step_ym(2083u16, 12u8, 1i64) == (2084u16, 1u8)
+    assert step_ym(2084u16, 1u8, -1i64) == (2083u16, 12u8)
+    assert step_ym(2084u16, 12u8, 1i64) == (2084u16, 12u8)
+}

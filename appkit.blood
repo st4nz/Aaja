@@ -1,0 +1,193 @@
+/// Minimal AppKit bindings for a menu-bar (NSStatusItem) app.
+namespace nepali_date
+
+pub struct NsApplication {}
+pub struct NsStatusBar {}
+pub struct NsStatusItem {}
+pub struct NsStatusBarButton {}
+pub struct NsMenu {}
+pub struct NsMenuItem {}
+pub struct NsView {}
+pub struct CaLayer {}
+pub struct CgColor {}
+pub struct NsButton {}
+pub struct NsNavTarget {}
+pub struct NsTextField {}
+pub struct NsFont {}
+pub struct NsColor {}
+pub struct NsNumber {}
+
+pub extern service AppKit {
+    @objc_class("NSApplication")
+    fn application_class() -> objc.ObjcClass;
+    @objc("sharedApplication")
+    fn shared_application(cls: objc.ObjcClass) -> objc.Id<NsApplication>;
+    @objc("setActivationPolicy:")
+    fn set_activation_policy(app: objc.Id<NsApplication>, policy: i64) -> bool;
+    @objc("run")
+    fn run(app: objc.Id<NsApplication>);
+
+    @objc_class("NSStatusBar")
+    fn status_bar_class() -> objc.ObjcClass;
+    @objc("systemStatusBar")
+    fn system_status_bar(cls: objc.ObjcClass) -> objc.Id<NsStatusBar>;
+    @objc("statusItemWithLength:")
+    fn status_item_with_length(bar: objc.Id<NsStatusBar>, length: f64) -> objc.Id<NsStatusItem>;
+
+    @objc("button")
+    fn status_button(item: objc.Id<NsStatusItem>) -> objc.Id<NsStatusBarButton>;
+    @objc("setTitle:")
+    fn set_title(button: objc.Id<NsStatusBarButton>, title: objc.Id<objc.NsString>);
+    @objc("setMenu:")
+    fn set_menu(item: objc.Id<NsStatusItem>, menu: objc.Id<NsMenu>);
+
+    @objc_class("NSMenu")
+    fn menu_class() -> objc.ObjcClass;
+    @objc("alloc")
+    fn alloc_menu(cls: objc.ObjcClass) -> objc.Retained<NsMenu>;
+    @objc("init")
+    fn init_menu(menu: objc.Id<NsMenu>) -> objc.Id<NsMenu>;
+    @objc("addItem:")
+    fn add_item(menu: objc.Id<NsMenu>, item: objc.Id<NsMenuItem>);
+
+    @objc_class("NSMenuItem")
+    fn menu_item_class() -> objc.ObjcClass;
+    @objc("alloc")
+    fn alloc_menu_item(cls: objc.ObjcClass) -> objc.Retained<NsMenuItem>;
+    @objc("initWithTitle:action:keyEquivalent:")
+    fn init_menu_item(item: objc.Id<NsMenuItem>, title: objc.Id<objc.NsString>, action: objc.ObjcSel, key: objc.Id<objc.NsString>) -> objc.Id<NsMenuItem>;
+    @objc("separatorItem")
+    fn separator_item(cls: objc.ObjcClass) -> objc.Id<NsMenuItem>;
+    @objc("setEnabled:")
+    fn set_enabled(item: objc.Id<NsMenuItem>, enabled: bool);
+    @objc("setTitle:")
+    fn set_item_title(item: objc.Id<NsMenuItem>, title: objc.Id<objc.NsString>);
+    @objc("setView:")
+    fn set_view(item: objc.Id<NsMenuItem>, view: objc.Id<NsView>);
+
+    @objc_class("NSView")
+    fn view_class() -> objc.ObjcClass;
+    @objc("alloc")
+    fn alloc_view(cls: objc.ObjcClass) -> objc.Retained<NsView>;
+    @objc("initWithFrame:")
+    fn init_view(view: objc.Id<NsView>, move frame: objc.CgRect) -> objc.Id<NsView>;
+    @objc("addSubview:")
+    fn add_subview(parent: objc.Id<NsView>, child: objc.Id<NsView>);
+    @objc("setWantsLayer:")
+    fn set_wants_layer(view: objc.Id<NsView>, wants: bool);
+    @objc("layer")
+    fn view_layer(view: objc.Id<NsView>) -> Option<objc.Id<CaLayer>>;
+    @objc("setBackgroundColor:")
+    fn layer_set_background_color(layer: objc.Id<CaLayer>, color: objc.Id<CgColor>);
+    @objc("setCornerRadius:")
+    fn layer_set_corner_radius(layer: objc.Id<CaLayer>, radius: f64);
+    @objc("setBorderWidth:")
+    fn layer_set_border_width(layer: objc.Id<CaLayer>, width: f64);
+    @objc("setBorderColor:")
+    fn layer_set_border_color(layer: objc.Id<CaLayer>, color: objc.Id<CgColor>);
+    @objc("setToolTip:")
+    fn set_tooltip(view: objc.Id<NsView>, tip: objc.Id<objc.NsString>);
+
+    @objc_class("NSButton")
+    fn button_class() -> objc.ObjcClass;
+    @objc("alloc")
+    fn alloc_button(cls: objc.ObjcClass) -> objc.Retained<NsButton>;
+    @objc("initWithFrame:")
+    fn init_button(btn: objc.Id<NsButton>, move frame: objc.CgRect) -> objc.Id<NsButton>;
+    @objc("setTitle:")
+    fn button_set_title(btn: objc.Id<NsButton>, title: objc.Id<objc.NsString>);
+    @objc("setBordered:")
+    fn button_set_bordered(btn: objc.Id<NsButton>, bordered: bool);
+    @objc("setFont:")
+    fn button_set_font(btn: objc.Id<NsButton>, font: objc.Id<NsFont>);
+    @objc("setTarget:")
+    fn button_set_target(btn: objc.Id<NsButton>, target: objc.Id<NsNavTarget>);
+    @objc("setAction:")
+    fn button_set_action(btn: objc.Id<NsButton>, action: objc.ObjcSel);
+    @objc("setTag:")
+    fn button_set_tag(btn: objc.Id<NsButton>, tag: i64);
+    @objc("setEnabled:")
+    fn button_set_enabled(btn: objc.Id<NsButton>, enabled: bool);
+    @objc("setToolTip:")
+    fn button_set_tooltip(btn: objc.Id<NsButton>, tip: objc.Id<objc.NsString>);
+    @objc("addSubview:")
+    fn add_button_subview(parent: objc.Id<NsView>, child: objc.Id<NsButton>);
+
+    @objc_class("NSTextField")
+    fn text_field_class() -> objc.ObjcClass;
+    @objc("labelWithString:")
+    fn label_with_string(cls: objc.ObjcClass, text: objc.Id<objc.NsString>) -> objc.Id<NsTextField>;
+    @objc("setStringValue:")
+    fn text_set_string(field: objc.Id<NsTextField>, text: objc.Id<objc.NsString>);
+    @objc("setFrame:")
+    fn text_set_frame(field: objc.Id<NsTextField>, move frame: objc.CgRect);
+    @objc("setAlignment:")
+    fn text_set_alignment(field: objc.Id<NsTextField>, alignment: i64);
+    @objc("setFont:")
+    fn text_set_font(field: objc.Id<NsTextField>, font: objc.Id<NsFont>);
+    @objc("setTextColor:")
+    fn text_set_color(field: objc.Id<NsTextField>, color: objc.Id<NsColor>);
+    @objc("addSubview:")
+    fn add_text_subview(parent: objc.Id<NsView>, child: objc.Id<NsTextField>);
+
+    @objc_class("NSFont")
+    fn font_class() -> objc.ObjcClass;
+    @objc("systemFontOfSize:weight:")
+    fn system_font(cls: objc.ObjcClass, size: f64, weight: f64) -> objc.Id<NsFont>;
+    @objc("monospacedDigitSystemFontOfSize:weight:")
+    fn mono_digit_font(cls: objc.ObjcClass, size: f64, weight: f64) -> objc.Id<NsFont>;
+
+    @objc_class("NSColor")
+    fn color_class() -> objc.ObjcClass;
+    @objc("labelColor")
+    fn label_color(cls: objc.ObjcClass) -> objc.Id<NsColor>;
+    @objc("secondaryLabelColor")
+    fn secondary_label_color(cls: objc.ObjcClass) -> objc.Id<NsColor>;
+    @objc("systemRedColor")
+    fn system_red_color(cls: objc.ObjcClass) -> objc.Id<NsColor>;
+    @objc("whiteColor")
+    fn white_color(cls: objc.ObjcClass) -> objc.Id<NsColor>;
+    @objc("colorWithWhite:alpha:")
+    fn color_with_white(cls: objc.ObjcClass, white: f64, alpha: f64) -> objc.Id<NsColor>;
+    @objc("colorWithRed:green:blue:alpha:")
+    fn color_with_rgba(cls: objc.ObjcClass, r: f64, g: f64, b: f64, a: f64) -> objc.Id<NsColor>;
+    @objc("CGColor")
+    fn cg_color(color: objc.Id<NsColor>) -> objc.Id<CgColor>;
+
+    @objc_class("NSNumber")
+    fn number_class() -> objc.ObjcClass;
+    @objc("numberWithLongLong:")
+    fn number_with_i64(cls: objc.ObjcClass, value: i64) -> objc.Id<NsNumber>;
+    @objc("longLongValue")
+    fn number_i64_value(num: objc.Id<NsNumber>) -> i64;
+
+    @objc_class("NSString")
+    fn string_class() -> objc.ObjcClass;
+    @objc("stringWithUTF8String:")
+    fn string_with_utf8(cls: objc.ObjcClass, text: std.ffi.CStr) -> objc.Id<objc.NsString>;
+}
+
+/// Tiny C/ObjC bridge in calendar_bridge.c for button targets, reusable timer, menu delegate, and wake observer.
+@target(os: "macos")
+pub extern service Bridge {
+    fn nav_target() -> objc.Id<NsNavTarget> = "nepali_date_nav_target";
+    fn clear_subviews(view: objc.Id<NsView>) = "nepali_date_clear_subviews";
+    fn register_wake_observer() = "nepali_date_register_wake_observer";
+    fn register_login_item() = "nepali_date_register_login_item";
+    fn schedule_ns(delay_ns: i64) = "nepali_date_schedule_ns";
+    fn is_menu_open() -> i64 = "nepali_date_is_menu_open";
+    fn set_menu_delegate(menu: objc.Id<NsMenu>) = "nepali_date_set_menu_delegate";
+    fn clear_assoc(app: objc.Id<NsApplication>, key: std.ffi.CStr) = "nepali_date_clear_assoc";
+}
+
+/// Objective-C associated objects: stash the status item, container view, and state on NSApplication.
+pub extern service Assoc {
+    fn set_associated(app: objc.Id<NsApplication>, key: std.ffi.CStr, value: objc.Id<NsStatusItem>, policy: u64) = "objc_setAssociatedObject";
+    fn get_associated(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsStatusItem>> = "objc_getAssociatedObject";
+    fn set_associated_num(app: objc.Id<NsApplication>, key: std.ffi.CStr, value: objc.Id<NsNumber>, policy: u64) = "objc_setAssociatedObject";
+    fn get_associated_num(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsNumber>> = "objc_getAssociatedObject";
+    fn set_associated_view(app: objc.Id<NsApplication>, key: std.ffi.CStr, value: objc.Id<NsView>, policy: u64) = "objc_setAssociatedObject";
+    fn get_associated_view(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsView>> = "objc_getAssociatedObject";
+    fn set_associated_text(app: objc.Id<NsApplication>, key: std.ffi.CStr, value: objc.Id<NsTextField>, policy: u64) = "objc_setAssociatedObject";
+    fn get_associated_text(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsTextField>> = "objc_getAssociatedObject";
+}

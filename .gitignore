@@ -1,0 +1,19 @@
+# Blood & build outputs
+.blood/
+build/
+/nepali_date
+/nepali-date
+/aaja
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+
+# macOS
+.DS_Store
+
+# Local-only data fetcher
+fetch_calendar.blood

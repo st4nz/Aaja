@@ -1,0 +1,443 @@
+/// Generated offline BS calendar day data (tithi, sunrise/sunset, festivals, holidays).
+/// Refresh locally using the untracked fetcher.
+namespace nepali_date
+
+pub const DATA_MIN_YEAR: u16 = 2083u16
+pub const DATA_MAX_YEAR: u16 = 2084u16
+
+@derive(Eq, Show)
+pub struct DayInfo {
+    pub tithi: str
+    pub festival: str
+    pub festival_en: str
+    pub sunrise: str
+    pub sunset: str
+    pub holiday: bool
+}
+
+fn empty_day() -> DayInfo {
+    DayInfo { tithi: "", festival: "", festival_en: "", sunrise: "", sunset: "", holiday: false }
+}
+
+/// Return tithi, Nepali/English festival, sunrise/sunset, and public holiday flag for a BS date.
+pub fn day_info(year: u16, month: u8, day: u8) -> DayInfo {
+    if year == 2083u16 {
+        return match month {
+            1u8 => match day {
+                1u8 => DayInfo { tithi: "द्वादशी", festival: "नयाँ वर्ष २०८३ / बिस्का: जात्रा / मेष सङ्क्रान्ति", festival_en: "Nepali New Year / Biska Jatra / Mesh Sankranti", sunrise: "05:40", sunset: "18:27", holiday: true }
+                2u8 => DayInfo { tithi: "त्रयोदशी", festival: "विश्व कला दिवस / अन्तर्राष्ट्रिय आरोग्य दिवस / प्रदोष व्रत", festival_en: "World Art Day / International Wellness Day / Pradosh Vrata", sunrise: "05:39", sunset: "18:28", holiday: false }
+                3u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "05:38", sunset: "18:28", holiday: false }
+                4u8 => DayInfo { tithi: "औंसी", festival: "आमाको मुख हेर्ने दिन / मातातीर्थ औंसी", festival_en: "Mother's Day / Matatirtha Aunshi", sunrise: "05:37", sunset: "18:29", holiday: false }
+                5u8 => DayInfo { tithi: "प्रतिपदा", festival: "रातो मच्छिन्द्रनाथ रथारोहण / विश्व सम्पदा दिवस / दक्षिण एशियाली ज्योतिष महासंघ स्थापना दिवस", festival_en: "Rato Machhindranath Ratharohan / International Day For Monuments and Sites / South Asian Federation of Astrology Foundation Day", sunrise: "05:36", sunset: "18:30", holiday: false }
+                6u8 => DayInfo { tithi: "द्वितीया", festival: "परशुराम जयन्ती", festival_en: "Parshuram Jayanti", sunrise: "05:35", sunset: "18:30", holiday: false }
+                7u8 => DayInfo { tithi: "तृतिया", festival: "अक्षय तृतीया व्रत / शिव पार्वती विवाह महोत्सव / राष्ट्रिय याक दिवस", festival_en: "Akshaya Tritiya Barta / Shiv Parvati Vivaha Mahotsav / National Yak Day", sunrise: "05:34", sunset: "18:31", holiday: false }
+                8u8 => DayInfo { tithi: "चतुर्थी", festival: "मंगलचौथी व्रत / छन्द दिवस / आद्यगुरु शंकराचार्य जयन्ती / श्री मच्छिन्द्रनाथ रथ यात्रा प्रारम्भ", festival_en: "Mangal Chauthi Vrata / Chhanda Diwas / Aadhyaguru Shankarachaarya Jayanti / Bungadyo : Rato Matsyandranath Rath Yatra Prambha", sunrise: "05:33", sunset: "18:31", holiday: false }
+                9u8 => DayInfo { tithi: "पञ्चमी", festival: "रामानुजाचार्य जयन्ती / विश्व पृथ्वी दिवस", festival_en: "Ramanujacharya Jayanti / World Earth Day", sunrise: "05:32", sunset: "18:32", holiday: false }
+                10u8 => DayInfo { tithi: "सप्तमी", festival: "गङ्गा सप्तमी व्रत / विश्व पुस्तक तथा प्रतिलिपि अधिकार दिवस", festival_en: "Ganga Saptami Vrata / World Book and Copyright Day", sunrise: "05:31", sunset: "18:32", holiday: false }
+                11u8 => DayInfo { tithi: "अष्टमी", festival: "लोकतन्त्र दिवस / गोरखकाली पूजा / विश्व खोप सप्ताह", festival_en: "Loktantra Diwas / Gorakhkali Puja / World Immunization Week", sunrise: "05:30", sunset: "18:33", holiday: false }
+                12u8 => DayInfo { tithi: "नवमी", festival: "सीता जयन्ती व्रत / विश्व औलो दिवस / वि.सं. २०७२ सालको महाभूकम्पको सम्झना", festival_en: "Sita jayanti Vrata / World Malaria Day / 2072 Earthquake Rememberance day", sunrise: "05:30", sunset: "18:33", holiday: false }
+                13u8 => DayInfo { tithi: "दशमी", festival: "विश्व बौद्धिक सम्पत्ति दिवस", festival_en: "World Intellectual Property Day", sunrise: "05:29", sunset: "18:34", holiday: false }
+                14u8 => DayInfo { tithi: "एकादशी", festival: "मोहिनी एकादशी व्रत", festival_en: "Mohini Ekadashi Vrata", sunrise: "05:28", sunset: "18:35", holiday: false }
+                15u8 => DayInfo { tithi: "द्वादशी", festival: "राष्ट्रिय चिया दिवस / काममा सुरक्षा र स्वास्थ्यको लागि विश्व दिवस", festival_en: "National Tea Day / World Day for Safety and Health at Work", sunrise: "05:27", sunset: "18:35", holiday: false }
+                16u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रदोष व्रत / अन्तर्राष्ट्रिय नृत्य दिवस", festival_en: "Pradosh Vrata / International Dance Day", sunrise: "05:26", sunset: "18:36", holiday: false }
+                17u8 => DayInfo { tithi: "चतुर्दशी", festival: "नरसिंह  जयन्ती", festival_en: "Narsingh Jayanti", sunrise: "05:25", sunset: "18:36", holiday: false }
+                18u8 => DayInfo { tithi: "पूर्णिमा", festival: "बुद्ध जयन्ती / उभौली पर्व / चण्डी पूर्णिमा / अन्तर्राष्ट्रिय  श्रमिक दिवस / चण्डेश्वरी जात्रा / गोरखनाथ जयन्ती / कुर्म जयन्ती / वैसाख स्नान समाप्ति", festival_en: "Buddha Jayanti / Ubhauli Parwa / Chandi Poornima / International Labour Day / Chandeshwari Jatra / Gorakhnath Jayanti / Kurma Jayanti / Baisakh Snan Samapti", sunrise: "05:24", sunset: "18:37", holiday: true }
+                19u8 => DayInfo { tithi: "प्रतिपदा", festival: "", festival_en: "", sunrise: "05:24", sunset: "18:37", holiday: false }
+                20u8 => DayInfo { tithi: "द्वितीया", festival: "विश्व प्रेस स्वतन्त्रता दिवस / विश्व हाँसाे दिवस", festival_en: "World Press Freedom day / World Laughter Day", sunrise: "05:23", sunset: "18:38", holiday: false }
+                21u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "05:22", sunset: "18:39", holiday: false }
+                22u8 => DayInfo { tithi: "चतुर्थी", festival: "मंगलचौथी व्रत", festival_en: "Mangal Chauthi Vrata", sunrise: "05:21", sunset: "18:39", holiday: false }
+                23u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "05:20", sunset: "18:40", holiday: false }
+                24u8 => DayInfo { tithi: "पञ्चमी", festival: "प्रदेश सरकारको सरकारी कामकाजको भाषा सम्बन्धी दिवस (बागमती प्रदेश बिदा) / किराँत समाज सुधार दिवस", festival_en: "Provincial Government's Official Language Day  (Bagmati Province Holiday) / Kirat Samaj Sudhar Diwas", sunrise: "05:20", sunset: "18:40", holiday: false }
+                25u8 => DayInfo { tithi: "षष्ठी", festival: "विश्व रेडक्रस दिवस", festival_en: "World Red Cross Day", sunrise: "05:19", sunset: "18:41", holiday: false }
+                26u8 => DayInfo { tithi: "सप्तमी", festival: "कानून दिवस / गोरखकाली पूजा", festival_en: "Law Day / Gorakhkali Puja", sunrise: "05:18", sunset: "18:42", holiday: false }
+                27u8 => DayInfo { tithi: "अष्टमी", festival: "", festival_en: "", sunrise: "05:18", sunset: "18:42", holiday: false }
+                28u8 => DayInfo { tithi: "नवमी", festival: "महिला ज्योतिष संघ स्थापना दिवस", festival_en: "Mahila Jyotish Sangh Sthaapana Diwas", sunrise: "05:17", sunset: "18:43", holiday: false }
+                29u8 => DayInfo { tithi: "दशमी", festival: "अन्तर्राष्ट्रिय नर्स दिवस", festival_en: "International Nurses Day", sunrise: "05:16", sunset: "18:43", holiday: false }
+                30u8 => DayInfo { tithi: "एकादशी", festival: "अपरा एकादशी व्रत", festival_en: "Apara Ekadashi Vrata", sunrise: "05:16", sunset: "18:44", holiday: false }
+                31u8 => DayInfo { tithi: "द्वादशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "05:15", sunset: "18:44", holiday: false }
+                _ => empty_day()
+            }
+            2u8 => match day {
+                1u8 => DayInfo { tithi: "त्रयोदशी", festival: "वृष सङ्क्रान्ति / सिथि चःह्रे / अन्तर्राष्ट्रिय परिवार दिवस", festival_en: "Brish Sankranti / Sithi Cha: Hre / International Day of Families", sunrise: "05:15", sunset: "18:45", holiday: false }
+                2u8 => DayInfo { tithi: "औंसी", festival: "बटसावित्री व्रत / शनि जयन्ती", festival_en: "Bata sabitri Vrata / Shani Jayanti", sunrise: "05:14", sunset: "18:46", holiday: false }
+                3u8 => DayInfo { tithi: "प्रतिपदा", festival: "गोसाइकुण्ड स्नान आरम्भ / अधिकमास आरम्भ / मत्स्यनारायण मेला शुरू / विश्व दूरसञ्चार दिवस / विश्व उच्च रक्तचाप दिवस", festival_en: "Gosaikunda Snan Aarambha / Adhikmas Aarambha / Matsyanarayan Mela Suru / World Telecommunication day / World Hypertension Day", sunrise: "05:13", sunset: "18:46", holiday: false }
+                4u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "05:13", sunset: "18:47", holiday: false }
+                5u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "05:12", sunset: "18:47", holiday: false }
+                6u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "05:12", sunset: "18:48", holiday: false }
+                7u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "05:11", sunset: "18:49", holiday: false }
+                8u8 => DayInfo { tithi: "षष्ठी", festival: "अन्तर्राष्ट्रिय जैविक विविधता दिवस", festival_en: "International Day for Biological Diversity", sunrise: "05:11", sunset: "18:49", holiday: false }
+                9u8 => DayInfo { tithi: "सप्तमी", festival: "युगकवि सिद्धिचरण श्रेष्ठ जन्मजयन्ती", festival_en: "Yugkavi Siddhicharan Shrestha Janma Jayanti", sunrise: "05:11", sunset: "18:50", holiday: false }
+                10u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "05:10", sunset: "18:50", holiday: false }
+                11u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "05:10", sunset: "18:51", holiday: false }
+                12u8 => DayInfo { tithi: "दशमी", festival: "गङ्गादशहरा व्रत / गोसाइकुण्ड स्नान समाप्ति", festival_en: "Gangadasahara Vrata / Gosaikunda Snan Samapti", sunrise: "05:10", sunset: "18:51", holiday: false }
+                13u8 => DayInfo { tithi: "एकादशी", festival: "पद्मिनी एकादशी व्रत", festival_en: "Padmini Ekadashi Vrata", sunrise: "05:09", sunset: "18:52", holiday: false }
+                14u8 => DayInfo { tithi: "द्वादशी", festival: "बकर ईद (ईद-उल-अधा) / प्रदोष व्रत", festival_en: "Bakar Eid / Pradosh Vrata", sunrise: "05:09", sunset: "18:52", holiday: true }
+                15u8 => DayInfo { tithi: "त्रयोदशी", festival: "गणतन्त्र दिवस / अन्तर्राष्ट्रिय सगरमाथा दिवस", festival_en: "Republic Day / International Everest Day", sunrise: "05:09", sunset: "18:53", holiday: true }
+                16u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "05:08", sunset: "18:53", holiday: false }
+                17u8 => DayInfo { tithi: "पूर्णिमा", festival: "विश्व सुर्तीजन्य पदार्थ विरुद्धको दिवस", festival_en: "World No Tobacco Day", sunrise: "05:08", sunset: "18:54", holiday: false }
+                18u8 => DayInfo { tithi: "प्रतिपदा", festival: "विश्व बुवाआमा दिवस", festival_en: "Global Day Of Parents", sunrise: "05:08", sunset: "18:54", holiday: false }
+                19u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "05:08", sunset: "18:55", holiday: false }
+                20u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "05:08", sunset: "18:55", holiday: false }
+                21u8 => DayInfo { tithi: "चतुर्थी", festival: "निर्दोष बालबालिका माथि अत्याचार विरुद्धको दिवस / जातीय भेदभाव तथा छुवाछुत उन्मुलन राष्ट्रिय दिवस", festival_en: "International Day of Innocent Children Victims of Aggression / National Day for the Elimination of Racial Discrimination and Untouchability", sunrise: "05:07", sunset: "18:56", holiday: false }
+                22u8 => DayInfo { tithi: "पञ्चमी", festival: "विश्व वातावरण दिवस", festival_en: "World Environment Day", sunrise: "05:07", sunset: "18:56", holiday: false }
+                23u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "05:07", sunset: "18:57", holiday: false }
+                24u8 => DayInfo { tithi: "सप्तमी", festival: "रविसप्तमी व्रत", festival_en: "Ravi saptami Vrata", sunrise: "05:07", sunset: "18:57", holiday: false }
+                25u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "05:07", sunset: "18:58", holiday: false }
+                26u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "05:07", sunset: "18:58", holiday: false }
+                27u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "05:07", sunset: "18:59", holiday: false }
+                28u8 => DayInfo { tithi: "एकादशी", festival: "परमा एकादशी व्रत", festival_en: "Parama Ekadashi Brata", sunrise: "05:07", sunset: "18:59", holiday: false }
+                29u8 => DayInfo { tithi: "द्वादशी", festival: "प्रदोष व्रत / विश्व बालश्रम विरुद्ध दिवस", festival_en: "Pradosh Vrata / World Day Against Child Labour", sunrise: "05:07", sunset: "18:59", holiday: false }
+                30u8 => DayInfo { tithi: "त्रयोदशी", festival: "", festival_en: "", sunrise: "05:07", sunset: "19:00", holiday: false }
+                31u8 => DayInfo { tithi: "चतुर्दशी", festival: "विश्व रक्तदाता दिवस", festival_en: "World Blood Donor Day", sunrise: "05:07", sunset: "19:00", holiday: false }
+                _ => empty_day()
+            }
+            3u8 => match day {
+                1u8 => DayInfo { tithi: "औंसी", festival: "अधिकमास समाप्ति / मिथुन सङ्क्रान्ति / सोमबारे औंसी / मत्स्यनारायण मेला समाप्ति / विश्व अग्रज दुर्व्यवहार जागरुकता दिवस", festival_en: "Adhikmas Samapti / Mithun Shankranti / Sombare Aunshi / Matsyanarayan Mela Samapti / World Elder Abuse Awareness Day", sunrise: "05:07", sunset: "19:00", holiday: false }
+                2u8 => DayInfo { tithi: "प्रतिपदा", festival: "अन्तर्राष्ट्रिय परिवार रेमिटेयान्स दिवस", festival_en: "International Day of Family Remittances", sunrise: "05:07", sunset: "19:01", holiday: false }
+                3u8 => DayInfo { tithi: "तृतिया", festival: "विश्व खडेरी विरुद्ध संघर्ष दिवस", festival_en: "World Day to Combat Desertification and Drought", sunrise: "05:08", sunset: "19:01", holiday: false }
+                4u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "05:08", sunset: "19:01", holiday: false }
+                5u8 => DayInfo { tithi: "पञ्चमी", festival: "द्वन्द्वमा यौन हिंसा उन्मूलनको लागि अन्तर्राष्ट्रिय दिवस", festival_en: "International Day for the Elimination of Sexual Violence in Conflict", sunrise: "05:08", sunset: "19:02", holiday: false }
+                6u8 => DayInfo { tithi: "षष्ठी", festival: "भोटो जात्रा (काठमाडौँ उपत्यका बिदा) / सिथि नख: / कुमारषष्ठी / विश्व शरणार्थी दिवस", festival_en: "Bhoto Jatra / Sithi Nakha / Kumarsasthi / World Refugee Day", sunrise: "05:08", sunset: "19:02", holiday: true }
+                7u8 => DayInfo { tithi: "सप्तमी", festival: "रवी सप्तमी व्रत / अन्तर्राष्ट्रिय बुवा दिवस / विश्व योग दिवस / संगीत दिवस", festival_en: "Ravi Saptami Vrata / International Father's Day / World Yoga Day / Music Day", sunrise: "05:08", sunset: "19:02", holiday: false }
+                8u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा / वायु अष्टमी", festival_en: "Gorakhkali Puja / Vayu Asthami", sunrise: "05:08", sunset: "19:02", holiday: false }
+                9u8 => DayInfo { tithi: "नवमी", festival: "अन्तर्राष्ट्रिय  एकल महिला दिवस", festival_en: "International Widows Day", sunrise: "05:09", sunset: "19:02", holiday: false }
+                10u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "05:09", sunset: "19:03", holiday: false }
+                11u8 => DayInfo { tithi: "एकादशी", festival: "निर्जला एकादशी व्रत / तुलसीको दल राख्ने दिन / भूमी पूजा", festival_en: "Nirjala Ekadashi Vrata / Tulasi ko Dal Rakhne Din / Bhumi Pooja", sunrise: "05:09", sunset: "19:03", holiday: false }
+                12u8 => DayInfo { tithi: "द्वादशी", festival: "अन्तर्राष्ट्रिय  लागू पदार्थ तथा अवैध तस्करी विरुद्ध दिवस", festival_en: "International Day against Drug Abuse and Illicit Trafficking", sunrise: "05:10", sunset: "19:03", holiday: false }
+                13u8 => DayInfo { tithi: "त्रयोदशी", festival: "शनि प्रदोष व्रत", festival_en: "Shani Pradosh Vrata", sunrise: "05:10", sunset: "19:03", holiday: false }
+                14u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "05:10", sunset: "19:03", holiday: false }
+                15u8 => DayInfo { tithi: "पूर्णिमा", festival: "दहीचिउरा खाने दिन / राष्ट्रिय धान दिवस / ज्या: पुन्हि / कवीर जयन्ती", festival_en: "Dahi chiura Khane Din / Rashtriya Dhan Diwas / Jya: Punhi / Kabir Jayanti", sunrise: "05:10", sunset: "19:03", holiday: false }
+                16u8 => DayInfo { tithi: "प्रतिपदा", festival: "", festival_en: "", sunrise: "05:11", sunset: "19:03", holiday: false }
+                17u8 => DayInfo { tithi: "प्रतिपदा", festival: "", festival_en: "", sunrise: "05:11", sunset: "19:03", holiday: false }
+                18u8 => DayInfo { tithi: "द्वितीया", festival: "विश्व खेलकुद पत्रकार दिवस", festival_en: "World Sports Journalist Day", sunrise: "05:12", sunset: "19:03", holiday: false }
+                19u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "05:12", sunset: "19:03", holiday: false }
+                20u8 => DayInfo { tithi: "चतुर्थी", festival: "अन्तर्राष्ट्रिय सहकारी दिवस", festival_en: "International Cooperative Day", sunrise: "05:12", sunset: "19:03", holiday: false }
+                21u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "05:13", sunset: "19:03", holiday: false }
+                22u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "05:13", sunset: "19:03", holiday: false }
+                23u8 => DayInfo { tithi: "सप्तमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "05:14", sunset: "19:03", holiday: false }
+                24u8 => DayInfo { tithi: "अष्टमी", festival: "बुधाष्टमी व्रत", festival_en: "Budhastami Vrata", sunrise: "05:14", sunset: "19:03", holiday: false }
+                25u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "05:15", sunset: "19:03", holiday: false }
+                26u8 => DayInfo { tithi: "एकादशी", festival: "योगिनी एकादशी व्रत (स्मार्तहरूको)", festival_en: "Yogini Ekadashi Vrata (Smarta)", sunrise: "05:15", sunset: "19:02", holiday: false }
+                27u8 => DayInfo { tithi: "द्वादशी", festival: "योगिनी एकादशी व्रत (वैष्णवहरूको) / विश्व जनसंख्या दिवस", festival_en: "Yogini Ekadashi Vrata (Vaishnava) / World Population Day", sunrise: "05:15", sunset: "19:02", holiday: false }
+                28u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "05:16", sunset: "19:02", holiday: false }
+                29u8 => DayInfo { tithi: "चतुर्दशी", festival: "भानु जयन्ती", festival_en: "Bhanu Jayanti", sunrise: "05:16", sunset: "19:02", holiday: false }
+                30u8 => DayInfo { tithi: "औंसी", festival: "", festival_en: "", sunrise: "05:17", sunset: "19:01", holiday: false }
+                31u8 => DayInfo { tithi: "प्रतिपदा", festival: "विश्व युवा दक्षता दिवस", festival_en: "World Youth Skill Day", sunrise: "05:17", sunset: "19:01", holiday: false }
+                32u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "05:18", sunset: "19:01", holiday: false }
+                _ => empty_day()
+            }
+            4u8 => match day {
+                1u8 => DayInfo { tithi: "तृतिया", festival: "साउने सङ्क्रान्ति / लुतो फाल्ने दिन / दक्षिणायन आरम्भ", festival_en: "Saune Shankranti / Luto Falne Din / Dakshinaayan Arambha", sunrise: "05:18", sunset: "19:00", holiday: false }
+                2u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "05:19", sunset: "19:00", holiday: false }
+                3u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "05:19", sunset: "19:00", holiday: false }
+                4u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "05:20", sunset: "18:59", holiday: false }
+                5u8 => DayInfo { tithi: "सप्तमी", festival: "सूर्य पूजा", festival_en: "Surya Pooja", sunrise: "05:20", sunset: "18:59", holiday: false }
+                6u8 => DayInfo { tithi: "अष्टमी", festival: "बुधाष्टमी व्रत / गोरखकाली पूजा", festival_en: "Budhastami Vrata / Gorakhkali Puja", sunrise: "05:21", sunset: "18:58", holiday: false }
+                7u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "05:22", sunset: "18:58", holiday: false }
+                8u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "05:22", sunset: "18:57", holiday: false }
+                9u8 => DayInfo { tithi: "एकादशी", festival: "हरिशयनी एकादशी व्रत (तुलसी रोप्ने) / चतुर्मास व्रत आरम्भ", festival_en: "Harishayani Ekadashi Vrata / Chaturmaas Vrata Aarambha", sunrise: "05:23", sunset: "18:57", holiday: false }
+                10u8 => DayInfo { tithi: "द्वादशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "05:23", sunset: "18:56", holiday: false }
+                11u8 => DayInfo { tithi: "त्रयोदशी", festival: "", festival_en: "", sunrise: "05:24", sunset: "18:56", holiday: false }
+                12u8 => DayInfo { tithi: "चतुर्दशी", festival: "विश्व हेपाटाइटिस दिवस", festival_en: "World Hepatitis Day", sunrise: "05:24", sunset: "18:55", holiday: false }
+                13u8 => DayInfo { tithi: "पूर्णिमा", festival: "पूर्णिमा व्रत / गुरु पुर्णिमा व्रत / व्यास जयन्ती / विश्व बाघ दिवस", festival_en: "Poornima Vrata / Guru Purnima Vrata / Vyas Jayanti / World Tiger Day", sunrise: "05:25", sunset: "18:55", holiday: false }
+                14u8 => DayInfo { tithi: "प्रतिपदा", festival: "अन्तर्राष्ट्रिय मित्रता दिवस / अन्तर्राष्ट्रिय मानव बेचबिखन विरुद्ध दिवस", festival_en: "International Friendship Day / World Day against Trafficking in Persons", sunrise: "05:25", sunset: "18:54", holiday: false }
+                15u8 => DayInfo { tithi: "द्वितीया", festival: "खीर खाने दिन", festival_en: "Khir Khane Din", sunrise: "05:26", sunset: "18:53", holiday: false }
+                16u8 => DayInfo { tithi: "तृतिया", festival: "विश्व स्तनपान सप्ताह प्रारम्भ", festival_en: "World BreastFeeding Week", sunrise: "05:26", sunset: "18:53", holiday: false }
+                17u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "05:27", sunset: "18:52", holiday: false }
+                18u8 => DayInfo { tithi: "पञ्चमी", festival: "बीतक कथा प्रारम्भ", festival_en: "Vitak Katha Prarambha", sunrise: "05:28", sunset: "18:51", holiday: false }
+                19u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "05:28", sunset: "18:51", holiday: false }
+                20u8 => DayInfo { tithi: "सप्तमी", festival: "", festival_en: "", sunrise: "05:29", sunset: "18:50", holiday: false }
+                21u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "05:29", sunset: "18:49", holiday: false }
+                22u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "05:30", sunset: "18:48", holiday: false }
+                23u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "05:30", sunset: "18:47", holiday: false }
+                24u8 => DayInfo { tithi: "एकादशी", festival: "राष्ट्रिय भू संरक्षण दिवस / कामिका एकादशी व्रत / अन्तर्राष्ट्रिय आदिवासी दिवस", festival_en: "National Soil Conservation Day / Kamika Ekadashi Vrata / International Day of the World's Indigenous Peoples", sunrise: "05:31", sunset: "18:47", holiday: false }
+                25u8 => DayInfo { tithi: "द्वादशी", festival: "सोम प्रदोष व्रत", festival_en: "Som Pradosh Vrata", sunrise: "05:31", sunset: "18:46", holiday: false }
+                26u8 => DayInfo { tithi: "चतुर्दशी", festival: "गथांमुगः चःह्रे", festival_en: "Gathāṃmugaḥ Caḥhre", sunrise: "05:32", sunset: "18:45", holiday: false }
+                27u8 => DayInfo { tithi: "औंसी", festival: "अन्तर्राष्ट्रिय युवा दिवस", festival_en: "International Youth Day", sunrise: "05:32", sunset: "18:44", holiday: false }
+                28u8 => DayInfo { tithi: "प्रतिपदा", festival: "गुंला पर्व आरम्भ / विश्व सुलेखन दिवस", festival_en: "Gunla Parwa Arambha / World Calligraphy Day", sunrise: "05:33", sunset: "18:43", holiday: false }
+                29u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "05:33", sunset: "18:42", holiday: false }
+                30u8 => DayInfo { tithi: "तृतिया", festival: "वराह जयन्ती", festival_en: "Varaha Jayanti", sunrise: "05:34", sunset: "18:41", holiday: false }
+                31u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "05:34", sunset: "18:41", holiday: false }
+                _ => empty_day()
+            }
+            5u8 => match day {
+                1u8 => DayInfo { tithi: "पञ्चमी", festival: "नाग पञ्चमी व्रत / थारु गुरिया पर्व / सिंह सङ्क्रान्ति", festival_en: "Nag Panchami Barta / Tharu Guriya Parwa / Singh Sankranti", sunrise: "05:35", sunset: "18:40", holiday: false }
+                2u8 => DayInfo { tithi: "षष्ठी", festival: "कल्कि जयन्ती", festival_en: "Kalki Jayanti", sunrise: "05:35", sunset: "18:39", holiday: false }
+                3u8 => DayInfo { tithi: "सप्तमी", festival: "तुलसीदास जयन्ती / राष्ट्रिय सूचना दिवस / विश्व फोटोग्राफी दिवस", festival_en: "Tulasidas Jayanti / National Information Day / World Photography Day", sunrise: "05:36", sunset: "18:38", holiday: false }
+                4u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "05:36", sunset: "18:37", holiday: false }
+                5u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "05:37", sunset: "18:36", holiday: false }
+                6u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "05:37", sunset: "18:35", holiday: false }
+                7u8 => DayInfo { tithi: "एकादशी", festival: "पुत्रदा एकादशी व्रत", festival_en: "Putrada Ekadashi Vrata", sunrise: "05:38", sunset: "18:34", holiday: false }
+                8u8 => DayInfo { tithi: "द्वादशी", festival: "", festival_en: "", sunrise: "05:38", sunset: "18:33", holiday: false }
+                9u8 => DayInfo { tithi: "द्वादशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "05:39", sunset: "18:32", holiday: false }
+                10u8 => DayInfo { tithi: "त्रयोदशी", festival: "पैगम्बर मोहम्मद जयन्ती (मुस्लिम समुदायका लागि मात्र बिदा)", festival_en: "Prophet Muhammad Jayanti (Holiday for Muslim Community only)", sunrise: "05:39", sunset: "18:31", holiday: true }
+                11u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "05:40", sunset: "18:29", holiday: false }
+                12u8 => DayInfo { tithi: "पूर्णिमा", festival: "जनै पूर्णिमा / रक्षा बन्धन / पूर्णिमा व्रत / क्वाति खाने दिन / ऋषितर्पणी / संस्कृत दिवस", festival_en: "Janai Poornima / Rakshya Bandhan / Poornima Vrata / Kwati Khane Din / Rishi Tarpani / Sanskrit Diwas", sunrise: "05:40", sunset: "18:28", holiday: true }
+                13u8 => DayInfo { tithi: "प्रतिपदा", festival: "गाईजात्रा (काठमाडौं उपत्यका बिदा) / विश्व आणविक परिक्षण विरुद्धको दिवस", festival_en: "Gaijatra / International Day Against Nuclear Tests", sunrise: "05:41", sunset: "18:27", holiday: true }
+                14u8 => DayInfo { tithi: "द्वितीया", festival: "रोपाईं जात्रा / विश्व बेपत्ता विरुद्धको दिवस", festival_en: "Ropai Jatra / International Day of the Victims of Enforced Disappearances", sunrise: "05:41", sunset: "18:26", holiday: false }
+                15u8 => DayInfo { tithi: "तृतिया", festival: "राष्ट्रिय पुस्तकालय दिवस", festival_en: "National Library Day", sunrise: "05:42", sunset: "18:25", holiday: false }
+                16u8 => DayInfo { tithi: "चतुर्थी", festival: "मंगलचौथी व्रत", festival_en: "Mangal Chauthi Vrata", sunrise: "05:42", sunset: "18:24", holiday: false }
+                17u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "05:43", sunset: "18:23", holiday: false }
+                18u8 => DayInfo { tithi: "सप्तमी", festival: "गौरा सप्तमी", festival_en: "Gaura Saptami", sunrise: "05:43", sunset: "18:22", holiday: false }
+                19u8 => DayInfo { tithi: "अष्टमी", festival: "श्रीकृष्ण जन्माष्टमी / गाैरा पर्व / गोरखकाली पूजा / दुर्वाष्टमी", festival_en: "Shree Krishna Janmashtami / Gaura Parva / Gorakhkali Puja / Durwashtami", sunrise: "05:44", sunset: "18:21", holiday: true }
+                20u8 => DayInfo { tithi: "नवमी", festival: "मानव बेचबिखन विरुद्ध राष्ट्रिय दिवस / विराटनगरमा राधाकृष्ण रथयात्रा / गूङा नवमी", festival_en: "National Day against Trafficking in Persons / RadhaKrishna Rathyatra at Biratnagar / Goonga Nawami", sunrise: "05:44", sunset: "18:20", holiday: false }
+                21u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "05:44", sunset: "18:18", holiday: false }
+                22u8 => DayInfo { tithi: "एकादशी", festival: "अजा एकादशी व्रत / निजामती सेवा दिवस", festival_en: "Aja Ekadashi Vrata / Nijamati Sewa Diwas", sunrise: "05:45", sunset: "18:17", holiday: false }
+                23u8 => DayInfo { tithi: "द्वादशी", festival: "जेनजी सहिद दिवस / प्रदोष व्रत / अन्तर्राष्ट्रिय साक्षरता दिवस / विश्व फिजियोथेरापी दिवस", festival_en: "Gen-Z Sahid Diwas / Pradosh Vrata / International Literacy Day / World Physiotherapy Day", sunrise: "05:45", sunset: "18:16", holiday: true }
+                24u8 => DayInfo { tithi: "त्रयोदशी", festival: "", festival_en: "", sunrise: "05:46", sunset: "18:15", holiday: false }
+                25u8 => DayInfo { tithi: "चतुर्दशी", festival: "विश्व आत्महत्या रोकथाम दिवस", festival_en: "World Suicide Prevention Day", sunrise: "05:46", sunset: "18:14", holiday: false }
+                26u8 => DayInfo { tithi: "औंसी", festival: "कुशे औंसी / बुबाको मुख हेर्ने दिन / मोतीराम भट्ट जन्मजयन्ती", festival_en: "Kunse Aunshi / Father's Day / Motiram Bhatta Janma Jayanti", sunrise: "05:47", sunset: "18:13", holiday: false }
+                27u8 => DayInfo { tithi: "प्रतिपदा", festival: "प्राथमिक उपचार दिवस / गुंला पर्व समाप्ति", festival_en: "World First Aid Day / Gunla Parwa Samapti", sunrise: "05:47", sunset: "18:12", holiday: false }
+                28u8 => DayInfo { tithi: "द्वितीया", festival: "दर खाने दिन", festival_en: "Dar Khane Din", sunrise: "05:48", sunset: "18:10", holiday: false }
+                29u8 => DayInfo { tithi: "तृतिया", festival: "हरितालिका तीज (महिला कर्मचारीहरूलाई मात्र) / गणेश चतुर्थी व्रत / राष्ट्रिय धर्मसभा दिवस / राष्ट्रिय बाल दिवस", festival_en: "Haritalika Teej / Ganesh Chaturthi Varta / Rashtriya Dharmasabha Diwas / Rashtriya Bal Diwas", sunrise: "05:48", sunset: "18:09", holiday: true }
+                30u8 => DayInfo { tithi: "चतुर्थी", festival: "ऋषिपञ्चमी व्रत", festival_en: "Rishi Panchami Vrata", sunrise: "05:49", sunset: "18:08", holiday: false }
+                31u8 => DayInfo { tithi: "पञ्चमी", festival: "विश्व ओजोन तह बचाउ दिवस", festival_en: "International Day For The Preservation Of The Ozone Layer", sunrise: "05:49", sunset: "18:07", holiday: false }
+                _ => empty_day()
+            }
+            6u8 => match day {
+                1u8 => DayInfo { tithi: "षष्ठी", festival: "विश्वकर्मा पूजा / कन्या सङ्क्रान्ति / वास्तु दिवस / सूर्य षष्ठी / राष्ट्रिय विज्ञान दिवस / विश्व बिरामी सुरक्षा दिवस", festival_en: "Bishwakarma Pooja / Kanya Sankranti / Wastu Diwas / Surya Sasti / National Science Day / World Patient Safety Day", sunrise: "05:49", sunset: "18:06", holiday: false }
+                2u8 => DayInfo { tithi: "सप्तमी", festival: "महालक्ष्मी व्रतआरम्भ", festival_en: "Mahalakshmi Vrata Aarambha", sunrise: "05:50", sunset: "18:05", holiday: false }
+                3u8 => DayInfo { tithi: "अष्टमी", festival: "संविधान दिवस / राधा जन्मोत्सव / गोरखकाली पूजा", festival_en: "Sambidhan Diwas / Radha Janmotsav / Gorakhkali Puja", sunrise: "05:50", sunset: "18:04", holiday: true }
+                4u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "05:51", sunset: "18:02", holiday: false }
+                5u8 => DayInfo { tithi: "दशमी", festival: "विश्व शान्ति दिवस / विश्व अल्जाइमर्स दिवस", festival_en: "World Peace Day / World Alzheimer's Day", sunrise: "05:51", sunset: "18:01", holiday: false }
+                6u8 => DayInfo { tithi: "एकादशी", festival: "हरिपरिवर्तिनी एकादशी व्रत", festival_en: "Haripariwartani Ekadashi Vrata", sunrise: "05:52", sunset: "18:00", holiday: false }
+                7u8 => DayInfo { tithi: "द्वादशी", festival: "वामन द्वादशी / अन्तर्राष्ट्रिय सांकेतिक भाषा दिवस", festival_en: "Vaman Dwadashi / International Day of Sign Languages", sunrise: "05:52", sunset: "17:59", holiday: false }
+                8u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "05:53", sunset: "17:58", holiday: false }
+                9u8 => DayInfo { tithi: "चतुर्दशी", festival: "इन्द्रजात्रा (काठमाडौं उपत्यका बिदा) / अनन्त चतुर्दशी व्रत / विश्व फार्मासिस्ट दिवस", festival_en: "Indra Jaatra / Ananta Chaturdashi Vrata / World Pharmacists Day", sunrise: "05:53", sunset: "17:57", holiday: true }
+                10u8 => DayInfo { tithi: "पूर्णिमा", festival: "चेपाङ चोनाम पर्व / अन्तर्राष्ट्रिय परमाणु हतियार निर्मुल दिवस", festival_en: "Chepang Chonam Parva / International Day For The Elimination Of Neuclear Weapons", sunrise: "05:54", sunset: "17:56", holiday: false }
+                11u8 => DayInfo { tithi: "प्रतिपदा", festival: "सोह्रश्राद्ध प्रारम्भ (प्रतिपदा श्राद्ध) / विश्व पर्यटन दिवस", festival_en: "Sohra Sraddha Praarambha (Pratipada Shraddha) / World Tourism Day", sunrise: "05:54", sunset: "17:54", holiday: false }
+                12u8 => DayInfo { tithi: "द्वितीया", festival: "द्वितीया श्राद्ध / विश्व रेबिज दिवस / अन्तर्राष्ट्रिय सूचनामा विश्वव्यापी पहुँचको दिवस", festival_en: "Dwitiya Shradhha / World Rabies Day / International Day for Universal Access to Information", sunrise: "05:54", sunset: "17:53", holiday: false }
+                13u8 => DayInfo { tithi: "तृतिया", festival: "विश्व मुटु दिवस / तृतीया श्राद्ध", festival_en: "World Heart Day / Tritiya Shradhha", sunrise: "05:55", sunset: "17:52", holiday: false }
+                14u8 => DayInfo { tithi: "चतुर्थी", festival: "चतुर्थी श्राद्ध", festival_en: "Chaturthi Shraddha", sunrise: "05:55", sunset: "17:51", holiday: false }
+                15u8 => DayInfo { tithi: "पञ्चमी", festival: "अन्तर्राष्ट्रिय  ज्येष्ठ नागरिक दिवस / पञ्चमी श्राद्ध / षष्ठी श्राद्ध / राष्ट्रिय चलचित्र दिवस", festival_en: "International Day of Older Persons / Panchami Shradhha / Khasti Shraddha / National Film Day", sunrise: "05:56", sunset: "17:50", holiday: false }
+                16u8 => DayInfo { tithi: "षष्ठी", festival: "सप्तमी श्राद्ध / विश्व अहिंसा दिवस / विश्व मुस्कान दिवस", festival_en: "Saptami Shraddha / World Non Violence Day / World Smile Day", sunrise: "05:56", sunset: "17:49", holiday: false }
+                17u8 => DayInfo { tithi: "सप्तमी", festival: "अष्टमी श्राद्ध / गोरखकाली पूजा / महालक्ष्मी व्रत समाप्त", festival_en: "Ashtami Shraddha / Gorakhkali Puja / Maha Laxmi Vrata Ends", sunrise: "05:57", sunset: "17:48", holiday: false }
+                18u8 => DayInfo { tithi: "अष्टमी", festival: "जितियापर्व (महिला कर्मचारीहरूलाई मात्र) / नवमी श्राद्ध / विश्व पशु दिवस", festival_en: "Jitiya Parva / Nawami Shraddha / World Animal Day", sunrise: "05:57", sunset: "17:47", holiday: true }
+                19u8 => DayInfo { tithi: "दशमी", festival: "दशमी श्राद्ध / विश्व शिक्षक दिवस", festival_en: "Dashami Shraddha / World Teachers Day", sunrise: "05:58", sunset: "17:45", holiday: false }
+                20u8 => DayInfo { tithi: "एकादशी", festival: "इन्दिरा एकादशी व्रत / एकादशी श्राद्ध", festival_en: "Indira Ekadashi Vrata / Ekadashi Shraddha", sunrise: "05:58", sunset: "17:44", holiday: false }
+                21u8 => DayInfo { tithi: "द्वादशी", festival: "द्वादशी श्राद्ध / मघा श्राद्ध", festival_en: "Dwadashi Shraddha / Magha Shraddha", sunrise: "05:59", sunset: "17:43", holiday: false }
+                22u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रदोष व्रत / त्रयोदशी श्राद्ध / विश्व दृष्टि दिवस", festival_en: "Pradosh Vrata / Trayodashi Shraddha / World Sight Day", sunrise: "05:59", sunset: "17:42", holiday: false }
+                23u8 => DayInfo { tithi: "चतुर्दशी", festival: "चतुर्दशी श्राद्ध / विश्व हुलाक दिवस", festival_en: "Chaturdashi Shraddha / World Post Day", sunrise: "06:00", sunset: "17:41", holiday: false }
+                24u8 => DayInfo { tithi: "औंसी", festival: "पितृ विसर्जन / औंसी श्राद्ध / विश्व मानसिक स्वास्थ्य दिवस", festival_en: "Pitri Bisarjan / Aunshi Shraddha / World Mental Health Day", sunrise: "06:00", sunset: "17:40", holiday: false }
+                25u8 => DayInfo { tithi: "प्रतिपदा", festival: "घटस्थापना व्रत / नवरात्र आरम्भ", festival_en: "Ghatasthaapana Vrata / Navaraatra Arambha", sunrise: "06:01", sunset: "17:39", holiday: true }
+                26u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "06:01", sunset: "17:38", holiday: false }
+                27u8 => DayInfo { tithi: "तृतिया", festival: "अन्तर्राष्ट्रिय प्रकोप जोखिम न्यूनीकरण दिवस", festival_en: "International Day for Disaster Risk Reduction", sunrise: "06:02", sunset: "17:37", holiday: false }
+                28u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:03", sunset: "17:36", holiday: false }
+                29u8 => DayInfo { tithi: "पञ्चमी", festival: "विश्व हातधुने दिवस / अन्तर्राष्ट्रिय ग्रामीण महिला दिवस", festival_en: "Global Handwashing Day / International Day of Rural Women", sunrise: "06:03", sunset: "17:35", holiday: false }
+                30u8 => DayInfo { tithi: "षष्ठी", festival: "विश्व खाद्य दिवस", festival_en: "World Food Day", sunrise: "06:04", sunset: "17:34", holiday: false }
+                31u8 => DayInfo { tithi: "सप्तमी", festival: "फूलपाती / दशैं बिदा / अन्तर्राष्ट्रिय गरिबी निवारण दिवस", festival_en: "Fulpati / Dashain Holiday / International Day for the Eradication of Poverty", sunrise: "06:04", sunset: "17:33", holiday: true }
+                _ => empty_day()
+            }
+            7u8 => match day {
+                1u8 => DayInfo { tithi: "अष्टमी", festival: "महाअष्टमी व्रत / तुला सङ्क्रान्ति / कालरात्रि / गोरखकाली पूजा", festival_en: "Maha Ashtami Vrata / Tula SankrantiDhan / Kalratri / Gorakhkali Puja", sunrise: "06:05", sunset: "17:32", holiday: true }
+                2u8 => DayInfo { tithi: "अष्टमी", festival: "दशैं बिदा", festival_en: "Dashain Holiday", sunrise: "06:05", sunset: "17:31", holiday: true }
+                3u8 => DayInfo { tithi: "नवमी", festival: "महानवमी व्रत", festival_en: "Maha Nawami Vrata", sunrise: "06:06", sunset: "17:30", holiday: true }
+                4u8 => DayInfo { tithi: "दशमी", festival: "विजया दशमी / देवी विसर्जन", festival_en: "Bijaya Dashami / Devi Bisharjan", sunrise: "06:07", sunset: "17:29", holiday: true }
+                5u8 => DayInfo { tithi: "एकादशी", festival: "पापांकुशा एकादशी व्रत", festival_en: "Papakunsa Ekadashi Vrata", sunrise: "06:07", sunset: "17:28", holiday: true }
+                6u8 => DayInfo { tithi: "द्वादशी", festival: "दशैं बिदा / प्रदोष व्रत", festival_en: "Dashain Holiday / Pradosh Vrata", sunrise: "06:08", sunset: "17:27", holiday: true }
+                7u8 => DayInfo { tithi: "त्रयोदशी", festival: "संयुक्त राष्ट्रसंघ दिवस / विश्व विकास सूचना दिवस", festival_en: "UN day / World Development Information Day", sunrise: "06:08", sunset: "17:26", holiday: false }
+                8u8 => DayInfo { tithi: "चतुर्दशी", festival: "कोजाग्रत व्रत / पूर्णिमा व्रत", festival_en: "Kojagrat Vrata / Poornima Vrata", sunrise: "06:09", sunset: "17:25", holiday: false }
+                9u8 => DayInfo { tithi: "पूर्णिमा", festival: "कार्तिक स्नान आरम्भ / आकाशदीपदान आरम्भ", festival_en: "Kartik Snan Aarambha / Aakashdip Dan Aarambha", sunrise: "06:10", sunset: "17:25", holiday: false }
+                10u8 => DayInfo { tithi: "प्रतिपदा", festival: "", festival_en: "", sunrise: "06:10", sunset: "17:24", holiday: false }
+                11u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "06:11", sunset: "17:23", holiday: false }
+                12u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:12", sunset: "17:22", holiday: false }
+                13u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "06:12", sunset: "17:21", holiday: false }
+                14u8 => DayInfo { tithi: "षष्ठी", festival: "विश्व शहरीकरण दिवस", festival_en: "World Cities Day", sunrise: "06:13", sunset: "17:20", holiday: false }
+                15u8 => DayInfo { tithi: "सप्तमी", festival: "रविसप्तमी व्रत", festival_en: "Ravisaptami Vrata", sunrise: "06:14", sunset: "17:20", holiday: false }
+                16u8 => DayInfo { tithi: "अष्टमी", festival: "राधाष्टमी व्रत / गोरखकाली पूजा", festival_en: "Radhastami Vrata / Gorakhkali Puja", sunrise: "06:14", sunset: "17:19", holiday: false }
+                17u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "06:15", sunset: "17:18", holiday: false }
+                18u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "06:16", sunset: "17:18", holiday: false }
+                19u8 => DayInfo { tithi: "एकादशी", festival: "रमा एकादशी व्रत", festival_en: "Rama Ekadashi Vrata", sunrise: "06:16", sunset: "17:17", holiday: false }
+                20u8 => DayInfo { tithi: "द्वादशी", festival: "धन त्रयोदशी व्रत (धनतेरस) / प्रदोष व्रत / यमदीपदान आरम्भ", festival_en: "Trayodashi Vrata (Dhanteras) / Pradosh Vrata / Yamadip Dan Aarambha", sunrise: "06:17", sunset: "17:16", holiday: false }
+                21u8 => DayInfo { tithi: "त्रयोदशी", festival: "धनवन्तरी जयन्ती / काग तिहार", festival_en: "Dhanawantari Jayanti / Kag Tihar", sunrise: "06:18", sunset: "17:16", holiday: false }
+                22u8 => DayInfo { tithi: "चतुर्दशी", festival: "लक्ष्मी पूजा / कुकुर तिहार / महाकवि लक्ष्मीप्रसाद देवकोटाको जन्म जयन्ती / नरक चतुर्दशी / सुखरात्री / विश्व रेडियोग्राफी दिवस", festival_en: "Laxmi Pooja / Kukur Tihar / Laxmi Prasad Devkota Janma Jayanti / Narak Chaturdashi / Sukha Ratri / World Radiography Day", sunrise: "06:19", sunset: "17:15", holiday: true }
+                23u8 => DayInfo { tithi: "औंसी", festival: "तिहार बिदा / गाई पूजा / विश्व स्वतन्त्रता दिवस", festival_en: "Tihar Holiday / Gai Puja / World Freedom Day", sunrise: "06:19", sunset: "17:14", holiday: true }
+                24u8 => DayInfo { tithi: "प्रतिपदा", festival: "गोवर्धन पूजा / नेपाल सम्वत ११४७ प्रारम्भ / म्हपूजा / हलि तिहार / गोरु पूजा / शान्ति र विकासको लागि विश्व विज्ञान दिवस", festival_en: "Gobardan Puja / Nepal Sambat 1147 Starts / Mha Puja / Hali Tihar / Goru Puja / World Science Day for Peace and Development", sunrise: "06:20", sunset: "17:14", holiday: true }
+                25u8 => DayInfo { tithi: "द्वितीया", festival: "भाइटीका / महागुरु फाल्गुनन्द जयन्ती  (किरात धर्मावलम्बीहरुलाई मात्र) / किजा पूजा", festival_en: "Bhai Tika / Falgunanda Jayanti / Kija Pooja", sunrise: "06:21", sunset: "17:13", holiday: true }
+                26u8 => DayInfo { tithi: "तृतिया", festival: "तिहार बिदा / विश्व निमोनिया दिवस", festival_en: "Tihar Holiday / World Pneumonia Day", sunrise: "06:22", sunset: "17:13", holiday: true }
+                27u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:22", sunset: "17:12", holiday: false }
+                28u8 => DayInfo { tithi: "पञ्चमी", festival: "विश्व मधुमेह दिवस / सांस्कृतिक सम्पत्तिको अवैध ओसारपसार विरुद्धको अन्तर्राष्ट्रिय दिवस", festival_en: "World Diabetes Day / International Day against Illicit Trafficking in Cultural Property", sunrise: "06:23", sunset: "17:12", holiday: false }
+                29u8 => DayInfo { tithi: "षष्ठी", festival: "छठ पर्व", festival_en: "Chhath Parva", sunrise: "06:24", sunset: "17:11", holiday: true }
+                30u8 => DayInfo { tithi: "सप्तमी", festival: "छठ पर्व व्रत समापन / अन्तर्राष्ट्रिय सहनशीलता दिवस", festival_en: "Chhath Parva Varta Samapan / International Day for Tolerance", sunrise: "06:25", sunset: "17:11", holiday: true }
+                _ => empty_day()
+            }
+            8u8 => match day {
+                1u8 => DayInfo { tithi: "अष्टमी", festival: "वृश्चिक सङ्क्रान्ति / भौमाष्टमी व्रत / गोपाष्टमी व्रत / गोरखकाली पूजा / अन्तर्राष्ट्रिय विद्यार्थी दिवस", festival_en: "Brischik Sankranti / Bhaumashtami vrata / Gopashtami vrata / Gorakhkali Puja / International Student Day", sunrise: "06:25", sunset: "17:11", holiday: false }
+                2u8 => DayInfo { tithi: "नवमी", festival: "कुष्माण्ड नवमी व्रत", festival_en: "Kusmaanda Nawami Vrata", sunrise: "06:26", sunset: "17:10", holiday: false }
+                3u8 => DayInfo { tithi: "दशमी", festival: "विश्व शौचालय दिवस / अन्तर्राष्ट्रिय पुरुष दिवस / विश्व दर्शनशास्त्र दिवस", festival_en: "World Toilet Day / International Men's Day / World Philosophy Day", sunrise: "06:27", sunset: "17:10", holiday: false }
+                4u8 => DayInfo { tithi: "एकादशी", festival: "हरिबोधिनी एकादशी व्रत / तुलसी विवाह / विश्व बाल दिवस", festival_en: "Haribodhini Ekadashi Vrata / Tulsi Vivah / World Children's Day", sunrise: "06:28", sunset: "17:10", holiday: false }
+                5u8 => DayInfo { tithi: "द्वादशी", festival: "विश्व टेलिभिजन दिवस", festival_en: "World Television Day", sunrise: "06:28", sunset: "17:09", holiday: false }
+                6u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "06:29", sunset: "17:09", holiday: false }
+                7u8 => DayInfo { tithi: "चतुर्दशी", festival: "वैकुण्ठ चतुर्दशी व्रत", festival_en: "Baikuntha Chaturdashi Vrata", sunrise: "06:30", sunset: "17:09", holiday: false }
+                8u8 => DayInfo { tithi: "पूर्णिमा", festival: "गुरु नानक जयन्ती (सिख धर्मावलम्बीहरुलाई मात्र) / सकिमना पुन्हि / कार्तिक स्नान समाप्ति / चतुर्मास व्रत समाप्ति / निम्बार्काचार्य जयन्ती", festival_en: "Guru Nanak Jayanti / Sakimana Punhi / Kartik Snan Samapti / Chaturmas Vrata Samapti / Nimbarkacharya Jayanti", sunrise: "06:31", sunset: "17:09", holiday: true }
+                9u8 => DayInfo { tithi: "प्रतिपदा", festival: "अन्तर्राष्ट्रिय महिला हिंसा अन्त्य दिवस", festival_en: "International Day for the Elimination of Violence against Women", sunrise: "06:32", sunset: "17:08", holiday: false }
+                10u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "06:32", sunset: "17:08", holiday: false }
+                11u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "06:33", sunset: "17:08", holiday: false }
+                12u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:34", sunset: "17:08", holiday: false }
+                13u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "06:35", sunset: "17:08", holiday: false }
+                14u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "06:35", sunset: "17:08", holiday: false }
+                15u8 => DayInfo { tithi: "अष्टमी", festival: "भाैमाष्टमी व्रत / गोरखकाली पूजा / विश्व एड्स दिवस", festival_en: "Bhaumashtami Vrata / Gorakhkali Puja / World AIDS Day", sunrise: "06:36", sunset: "17:08", holiday: false }
+                16u8 => DayInfo { tithi: "नवमी", festival: "अन्तर्राष्ट्रिय दासता उन्मूलन दिवस", festival_en: "International Day for the Abolition of Slavery", sunrise: "06:37", sunset: "17:08", holiday: false }
+                17u8 => DayInfo { tithi: "दशमी", festival: "अन्तर्राष्ट्रिय अपाङ्ग दिवस (विशेष क्षमता भएका कर्मचारीलाई मात्र)", festival_en: "International Day of Disabled Persons", sunrise: "06:38", sunset: "17:08", holiday: true }
+                18u8 => DayInfo { tithi: "एकादशी", festival: "उत्पत्तिका एकादशी व्रत", festival_en: "Utpatika Ekadashi Vrata", sunrise: "06:38", sunset: "17:08", holiday: false }
+                19u8 => DayInfo { tithi: "द्वादशी", festival: "अन्तर्राष्ट्रिय स्वयंसेवक दिवस / विश्व माटो दिवस", festival_en: "International Volunteer Day for Economic and Social Development / World Soil Day", sunrise: "06:39", sunset: "17:08", holiday: false }
+                20u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "06:40", sunset: "17:08", holiday: false }
+                21u8 => DayInfo { tithi: "चतुर्दशी", festival: "बाला चतुर्दशी व्रत / शतबीज छर्ने दिन / अन्तर्राष्ट्रिय नागरिक उड्डयन दिवस", festival_en: "Bala Chaturdashi Vrata / Shatbij Chharne Din / International Civil Aviation Day", sunrise: "06:41", sunset: "17:08", holiday: false }
+                22u8 => DayInfo { tithi: "औंसी", festival: "अन्तर्राष्ट्रिय मर्यादित महिनावारी दिवस", festival_en: "International Dignified Menstruation Day", sunrise: "06:41", sunset: "17:09", holiday: false }
+                23u8 => DayInfo { tithi: "प्रतिपदा", festival: "अन्तर्राष्ट्रिय भ्रष्टाचार विरुद्ध दिवस", festival_en: "International Anti-corruption Day", sunrise: "06:42", sunset: "17:09", holiday: false }
+                24u8 => DayInfo { tithi: "प्रतिपदा", festival: "अन्तर्राष्ट्रिय मानव अधिकार दिवस", festival_en: "International Human Rights Day", sunrise: "06:43", sunset: "17:09", holiday: false }
+                25u8 => DayInfo { tithi: "द्वितीया", festival: "अन्तर्राष्ट्रिय पर्वत दिवस", festival_en: "International Mountain Day", sunrise: "06:43", sunset: "17:09", holiday: false }
+                26u8 => DayInfo { tithi: "तृतिया", festival: "अन्तर्राष्ट्रिय तटस्थता दिवस", festival_en: "International Day of Neutrality", sunrise: "06:44", sunset: "17:09", holiday: false }
+                27u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:45", sunset: "17:10", holiday: false }
+                28u8 => DayInfo { tithi: "पञ्चमी", festival: "विवाह पञ्चमी / षडानन्द जयन्ती", festival_en: "Vivah Panchami / Shadananda Jayanti", sunrise: "06:45", sunset: "17:10", holiday: false }
+                29u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "06:46", sunset: "17:10", holiday: false }
+                _ => empty_day()
+            }
+            9u8 => match day {
+                1u8 => DayInfo { tithi: "सप्तमी", festival: "धनु सङ्क्रान्ति", festival_en: "Dhanu Sankranti", sunrise: "06:47", sunset: "17:11", holiday: false }
+                2u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "06:47", sunset: "17:11", holiday: false }
+                3u8 => DayInfo { tithi: "नवमी", festival: "अन्तर्राष्ट्रिय आप्रवासी दिवस", festival_en: "International Migrants Day", sunrise: "06:48", sunset: "17:12", holiday: false }
+                4u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "06:48", sunset: "17:12", holiday: false }
+                5u8 => DayInfo { tithi: "एकादशी", festival: "मोक्षदा एकादशी व्रत / गीता जयन्ती", festival_en: "Mokshada Ekadashi Vrata / Gita Jayanti", sunrise: "06:49", sunset: "17:13", holiday: false }
+                6u8 => DayInfo { tithi: "द्वादशी", festival: "सोम प्रदोष व्रत / विश्व ध्यान दिवस", festival_en: "Som Pradosh Vrata / World Meditation Day", sunrise: "06:49", sunset: "17:13", holiday: false }
+                7u8 => DayInfo { tithi: "त्रयोदशी", festival: "", festival_en: "", sunrise: "06:50", sunset: "17:14", holiday: false }
+                8u8 => DayInfo { tithi: "चतुर्दशी", festival: "दत्तात्रेय जयन्ती", festival_en: "Dattatreya Jayanti", sunrise: "06:50", sunset: "17:14", holiday: false }
+                9u8 => DayInfo { tithi: "पूर्णिमा", festival: "उधौली पर्व / ज्यापु दिवस / धान्यपुर्णिमा / य:मरि पुन्हि", festival_en: "Udhauli Parva / Jyapu Diwas / Dhanya Poornima / Yomari Punhi", sunrise: "06:51", sunset: "17:15", holiday: true }
+                10u8 => DayInfo { tithi: "द्वितीया", festival: "क्रिसमस-डे", festival_en: "Christmas Day", sunrise: "06:51", sunset: "17:15", holiday: true }
+                11u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "06:52", sunset: "17:16", holiday: false }
+                12u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:52", sunset: "17:16", holiday: false }
+                13u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "06:53", sunset: "17:17", holiday: false }
+                14u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "06:53", sunset: "17:18", holiday: false }
+                15u8 => DayInfo { tithi: "सप्तमी", festival: "तमु ल्होसार / कवि शिरोमणि लेखनाथ जयन्ती", festival_en: "Tamu Lhosar / Kavi Siromani Lekhnath Jayanti", sunrise: "06:53", sunset: "17:18", holiday: true }
+                16u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "06:54", sunset: "17:19", holiday: false }
+                17u8 => DayInfo { tithi: "नवमी", festival: "नयाँ वर्ष २०२७ प्रारम्भ / राष्ट्रिय पोशाक दिवस / टोपी दिवस", festival_en: "New Year 2027 / National Poshak Day / Topi Day", sunrise: "06:54", sunset: "17:20", holiday: false }
+                18u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "06:54", sunset: "17:20", holiday: false }
+                19u8 => DayInfo { tithi: "एकादशी", festival: "सफला एकादशी व्रत", festival_en: "Safala Ekadashi Vrata", sunrise: "06:54", sunset: "17:21", holiday: false }
+                20u8 => DayInfo { tithi: "द्वादशी", festival: "", festival_en: "", sunrise: "06:55", sunset: "17:22", holiday: false }
+                21u8 => DayInfo { tithi: "त्रयोदशी", festival: "गुरु गोबिन्द सिंह जयन्ती / प्रदोष व्रत", festival_en: "Guru Gobind Singh Jayanti / Pradosh Vrata", sunrise: "06:55", sunset: "17:22", holiday: false }
+                22u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "06:55", sunset: "17:23", holiday: false }
+                23u8 => DayInfo { tithi: "औंसी", festival: "अरनिको स्मृति दिवस", festival_en: "Araniko Memorial Day", sunrise: "06:55", sunset: "17:24", holiday: false }
+                24u8 => DayInfo { tithi: "प्रतिपदा", festival: "तोल ल्होसार / नेपाल ज्योतिष परिषद् स्थापना दिवस", festival_en: "Tol Lhosar / Nepal Astrology Council Establishment Day", sunrise: "06:55", sunset: "17:25", holiday: false }
+                25u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "06:55", sunset: "17:25", holiday: false }
+                26u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "06:55", sunset: "17:26", holiday: false }
+                27u8 => DayInfo { tithi: "तृतिया", festival: "पृथ्वी जयन्ती / राष्ट्रिय एकता दिवस", festival_en: "Prithivi Jayanti / Rashtriya Ekata Diwas", sunrise: "06:55", sunset: "17:27", holiday: true }
+                28u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:55", sunset: "17:28", holiday: false }
+                29u8 => DayInfo { tithi: "पञ्चमी", festival: "राष्ट्रिय भक्का दिवस", festival_en: "National Bhakka Day", sunrise: "06:55", sunset: "17:29", holiday: false }
+                30u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "06:55", sunset: "17:29", holiday: false }
+                _ => empty_day()
+            }
+            10u8 => match day {
+                1u8 => DayInfo { tithi: "सप्तमी", festival: "माघे सङ्क्रान्ति / मकर स्नान आरम्भ / घिउ-चाकु खाने दिन / उत्तरायण आरम्भ", festival_en: "Makar Sankranti / Makar Snan Arambha / Ghiu chaku khane Din / Uttarayan Arambha", sunrise: "06:55", sunset: "17:30", holiday: true }
+                2u8 => DayInfo { tithi: "अष्टमी", festival: "राष्ट्रिय भुकम्प सुरक्षा दिवस", festival_en: "National Earthquake Safety Day", sunrise: "06:55", sunset: "17:31", holiday: false }
+                3u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "06:55", sunset: "17:32", holiday: false }
+                4u8 => DayInfo { tithi: "एकादशी", festival: "पुत्रदा एकादशी व्रत (स्मार्तहरूको लागि)", festival_en: "Putrada Ekadashi Vrata (Smarta)", sunrise: "06:55", sunset: "17:33", holiday: false }
+                5u8 => DayInfo { tithi: "द्वादशी", festival: "पुत्रदा एकादशी व्रत (वैष्णवहरूको लागि)", festival_en: "Putrada Ekadashi Vrata ((Vaishnava)", sunrise: "06:55", sunset: "17:33", holiday: false }
+                6u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "06:54", sunset: "17:34", holiday: false }
+                7u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "06:54", sunset: "17:35", holiday: false }
+                8u8 => DayInfo { tithi: "पूर्णिमा", festival: "श्री स्वस्थानी व्रत कथा प्रारम्भ / माघ स्नान सुरु", festival_en: "Sri Swasthani Vrata Katha Prarambha / Maagh Snan Suru", sunrise: "06:54", sunset: "17:36", holiday: false }
+                9u8 => DayInfo { tithi: "प्रतिपदा", festival: "", festival_en: "", sunrise: "06:54", sunset: "17:37", holiday: false }
+                10u8 => DayInfo { tithi: "द्वितीया", festival: "अन्तर्राष्ट्रिय शिक्षा दिवस", festival_en: "International Day of Education", sunrise: "06:53", sunset: "17:37", holiday: false }
+                11u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "06:53", sunset: "17:38", holiday: false }
+                12u8 => DayInfo { tithi: "चतुर्थी", festival: "अन्तर्राष्ट्रिय भन्सार दिवस", festival_en: "International Custom Day", sunrise: "06:53", sunset: "17:39", holiday: false }
+                13u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "06:52", sunset: "17:40", holiday: false }
+                14u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "06:52", sunset: "17:41", holiday: false }
+                15u8 => DayInfo { tithi: "सप्तमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "06:52", sunset: "17:41", holiday: false }
+                16u8 => DayInfo { tithi: "अष्टमी", festival: "सहिद दिवस", festival_en: "Sahid Diwas", sunrise: "06:51", sunset: "17:42", holiday: true }
+                17u8 => DayInfo { tithi: "नवमी", festival: "विश्व कुष्ठरोग दिवस", festival_en: "World Leprosy Day", sunrise: "06:51", sunset: "17:43", holiday: false }
+                18u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "06:50", sunset: "17:44", holiday: false }
+                19u8 => DayInfo { tithi: "एकादशी", festival: "षट्तिला एकादशी / विश्व सिमसार दिवस", festival_en: "Shattila Ekadashi / World Wetlands Day", sunrise: "06:50", sunset: "17:45", holiday: false }
+                20u8 => DayInfo { tithi: "द्वादशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "06:49", sunset: "17:45", holiday: false }
+                21u8 => DayInfo { tithi: "त्रयोदशी", festival: "विश्व क्यान्सर दिवस", festival_en: "World Cancer Day", sunrise: "06:48", sunset: "17:46", holiday: false }
+                22u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "06:48", sunset: "17:47", holiday: false }
+                23u8 => DayInfo { tithi: "औंसी", festival: "", festival_en: "", sunrise: "06:47", sunset: "17:48", holiday: false }
+                24u8 => DayInfo { tithi: "प्रतिपदा", festival: "सोनाम ल्होछार / ग्याल्पो ल्होसार", festival_en: "Sonam Lhochhar / Gyalpo Lhosar", sunrise: "06:47", sunset: "17:48", holiday: true }
+                25u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "06:46", sunset: "17:49", holiday: false }
+                26u8 => DayInfo { tithi: "तृतिया", festival: "सुरक्षित इन्टरनेट दिवस", festival_en: "Safer Internet Day", sunrise: "06:45", sunset: "17:50", holiday: false }
+                27u8 => DayInfo { tithi: "चतुर्थी", festival: "तिलकुन्द चौथी", festival_en: "Tilkunda Chauthi", sunrise: "06:45", sunset: "17:51", holiday: false }
+                28u8 => DayInfo { tithi: "पञ्चमी", festival: "सरस्वती पूजा / वसन्तपञ्चमी व्रत / विज्ञानमा महिला पहुँचको अन्तर्राष्ट्रिय दिवस", festival_en: "Saraswati Pooja / Basanta Panchami vrata / International Day of Women and Girls in Science", sunrise: "06:44", sunset: "17:51", holiday: true }
+                29u8 => DayInfo { tithi: "षष्ठी", festival: "स्कन्द षष्ठी", festival_en: "Skanda Sasti", sunrise: "06:43", sunset: "17:52", holiday: false }
+                _ => empty_day()
+            }
+            11u8 => match day {
+                1u8 => DayInfo { tithi: "सप्तमी", festival: "कुम्भ सङ्क्रान्ति / अचला सप्तमी / विश्व रेडियो दिवस", festival_en: "Kumbha Sankranti / Achala Saptami / World Radio Day", sunrise: "06:42", sunset: "17:53", holiday: false }
+                2u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा / प्रणय दिवस", festival_en: "Gorakhkali Puja / Valentine's Day", sunrise: "06:42", sunset: "17:54", holiday: false }
+                3u8 => DayInfo { tithi: "नवमी", festival: "द्रोण नवमी", festival_en: "Dron Nawami", sunrise: "06:41", sunset: "17:54", holiday: false }
+                4u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "06:40", sunset: "17:55", holiday: false }
+                5u8 => DayInfo { tithi: "एकादशी", festival: "भीमा एकादशी व्रत", festival_en: "Bhima Ekadashi Vrata", sunrise: "06:39", sunset: "17:56", holiday: false }
+                6u8 => DayInfo { tithi: "द्वादशी", festival: "भीष्म द्वादशी / प्रदोष व्रत", festival_en: "Bhisma Dwadashi / Pradosh Vrata", sunrise: "06:38", sunset: "17:56", holiday: false }
+                7u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रजातन्त्र दिवस / निर्वाचन दिवस", festival_en: "Prajatantra Diwas / Election Day", sunrise: "06:37", sunset: "17:57", holiday: true }
+                8u8 => DayInfo { tithi: "चतुर्दशी", festival: "श्री स्वस्थानी व्रत समाप्ति / माघ स्नान समाप्ति / सामाजिक न्याय दिवस / पशुपतिनाथको छाया दर्शन", festival_en: "Shree Swasthani Vrata Samapti / Magh Snan Samapti / World Day of Social Justice / Pashupatinath Chhaya Darshan", sunrise: "06:37", sunset: "17:58", holiday: false }
+                9u8 => DayInfo { tithi: "प्रतिपदा", festival: "अन्तर्राष्ट्रिय मातृभाषा दिवस", festival_en: "International Mother Language Day", sunrise: "06:36", sunset: "17:58", holiday: false }
+                10u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "06:35", sunset: "17:59", holiday: false }
+                11u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "06:34", sunset: "18:00", holiday: false }
+                12u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:33", sunset: "18:00", holiday: false }
+                13u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "06:32", sunset: "18:01", holiday: false }
+                14u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "06:31", sunset: "18:02", holiday: false }
+                15u8 => DayInfo { tithi: "सप्तमी", festival: "सुरक्षित महिनावारी राष्ट्रिय अभियान दिवस / विश्व गैरसरकारी संस्था दिवस", festival_en: "National Safe Menstruation Campaign Day / World NGO Day", sunrise: "06:30", sunset: "18:02", holiday: false }
+                16u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा", festival_en: "Gorakhkali Puja", sunrise: "06:29", sunset: "18:03", holiday: false }
+                17u8 => DayInfo { tithi: "नवमी", festival: "शून्य भेदभाव दिवस", festival_en: "Zero Discrimination Day", sunrise: "06:28", sunset: "18:03", holiday: false }
+                18u8 => DayInfo { tithi: "दशमी", festival: "माझी समुदायको लदी पूजा", festival_en: "Majhi Samudayako Ladi Pooja", sunrise: "06:27", sunset: "18:04", holiday: false }
+                19u8 => DayInfo { tithi: "एकादशी", festival: "विश्व वन्यजन्तु दिवस", festival_en: "World Wildlife Day", sunrise: "06:26", sunset: "18:05", holiday: false }
+                20u8 => DayInfo { tithi: "एकादशी", festival: "विजया एकादशी व्रत", festival_en: "Bijaya Ekadashi Vrata", sunrise: "06:25", sunset: "18:05", holiday: false }
+                21u8 => DayInfo { tithi: "द्वादशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "06:24", sunset: "18:06", holiday: false }
+                22u8 => DayInfo { tithi: "त्रयोदशी", festival: "महाशिवरात्रि / नेपाली सेना दिवस / सिलाचःह्रे पूजा", festival_en: "Maha Shivaratri / Nepali Army Day / Silachahre Puja", sunrise: "06:23", sunset: "18:06", holiday: true }
+                23u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "06:22", sunset: "18:07", holiday: false }
+                24u8 => DayInfo { tithi: "औंसी", festival: "अन्तर्राष्ट्रिय नारी दिवस", festival_en: "International Women's Day", sunrise: "06:21", sunset: "18:07", holiday: true }
+                25u8 => DayInfo { tithi: "प्रतिपदा", festival: "", festival_en: "", sunrise: "06:20", sunset: "18:08", holiday: false }
+                26u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "06:19", sunset: "18:09", holiday: false }
+                27u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "06:18", sunset: "18:09", holiday: false }
+                28u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:17", sunset: "18:10", holiday: false }
+                29u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "06:15", sunset: "18:10", holiday: false }
+                30u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "06:14", sunset: "18:11", holiday: false }
+                _ => empty_day()
+            }
+            12u8 => match day {
+                1u8 => DayInfo { tithi: "सप्तमी", festival: "मीन सङ्क्रान्ति / विश्व उपभोक्ता अधिकार दिवस", festival_en: "Meen Sankranti / World Consumer Rights Day", sunrise: "06:13", sunset: "18:11", holiday: false }
+                2u8 => DayInfo { tithi: "अष्टमी", festival: "गोरखकाली पूजा / भौमाष्टमी व्रत", festival_en: "Gorakhkali Puja / Bhaumashtami Vrata", sunrise: "06:12", sunset: "18:12", holiday: false }
+                3u8 => DayInfo { tithi: "दशमी", festival: "", festival_en: "", sunrise: "06:11", sunset: "18:12", holiday: false }
+                4u8 => DayInfo { tithi: "एकादशी", festival: "आमलकी एकादशी व्रत", festival_en: "Amalaki Ekadashi Vrata", sunrise: "06:10", sunset: "18:13", holiday: false }
+                5u8 => DayInfo { tithi: "द्वादशी", festival: "", festival_en: "", sunrise: "06:09", sunset: "18:14", holiday: false }
+                6u8 => DayInfo { tithi: "त्रयोदशी", festival: "शनि प्रदोष व्रत / विश्व मुख स्वास्थ्य दिवस / अन्तर्राष्ट्रिय खुशी दिवस", festival_en: "Shani Pradosh Vrata / World Oral Health Day / International Day of Happiness", sunrise: "06:08", sunset: "18:14", holiday: false }
+                7u8 => DayInfo { tithi: "चतुर्दशी", festival: "फागु पुर्णिमा (पहाडी जिल्ला) / विश्व कविता दिवस", festival_en: "Fagu Poornima / Holi / World Poetry Day", sunrise: "06:07", sunset: "18:15", holiday: true }
+                8u8 => DayInfo { tithi: "पूर्णिमा", festival: "फागु पुर्णिमा (तराई होली) / विश्व जल दिवस", festival_en: "Fagu Poornima (Terai) / World Water Day", sunrise: "06:05", sunset: "18:15", holiday: true }
+                9u8 => DayInfo { tithi: "प्रतिपदा", festival: "तेल लगाउने र आँपको मुजुरा खाने दिन / गणगौर पूजा प्रारम्भ / विश्व मौसम विज्ञान दिवस", festival_en: "Tel Lagaune Ra Aapko Mujura Khane Din / Ganagaur Puja Praarambh / World Meteorological Day", sunrise: "06:04", sunset: "18:16", holiday: false }
+                10u8 => DayInfo { tithi: "द्वितीया", festival: "विश्व क्षयरोग दिवस", festival_en: "World Tuberculosis Day", sunrise: "06:03", sunset: "18:16", holiday: false }
+                11u8 => DayInfo { tithi: "तृतिया", festival: "", festival_en: "", sunrise: "06:02", sunset: "18:17", holiday: false }
+                12u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "06:01", sunset: "18:17", holiday: false }
+                13u8 => DayInfo { tithi: "पञ्चमी", festival: "विश्व रङ्गमञ्च दिवस", festival_en: "World Theater Day", sunrise: "06:00", sunset: "18:18", holiday: false }
+                14u8 => DayInfo { tithi: "षष्ठी", festival: "", festival_en: "", sunrise: "05:59", sunset: "18:18", holiday: false }
+                15u8 => DayInfo { tithi: "सप्तमी", festival: "", festival_en: "", sunrise: "05:58", sunset: "18:19", holiday: false }
+                16u8 => DayInfo { tithi: "अष्टमी", festival: "भौमाष्टमी व्रत / गोरखकाली पूजा", festival_en: "Bhaumashtami Vrata / Gorakhkali Puja", sunrise: "05:57", sunset: "18:19", holiday: false }
+                17u8 => DayInfo { tithi: "नवमी", festival: "", festival_en: "", sunrise: "05:56", sunset: "18:20", holiday: false }
+                18u8 => DayInfo { tithi: "दशमी", festival: "विश्व मूर्ख दिवस", festival_en: "April Fool's Day", sunrise: "05:54", sunset: "18:20", holiday: false }
+                19u8 => DayInfo { tithi: "एकादशी", festival: "पापमोचनी एकादशी व्रत / विश्व अटिजम जागरुकता दिवस", festival_en: "Paapmochini Ekadashi Brata / World Autism Awareness Day", sunrise: "05:53", sunset: "18:21", holiday: false }
+                20u8 => DayInfo { tithi: "द्वादशी", festival: "", festival_en: "", sunrise: "05:52", sunset: "18:21", holiday: false }
+                21u8 => DayInfo { tithi: "त्रयोदशी", festival: "प्रदोष व्रत", festival_en: "Pradosh Vrata", sunrise: "05:51", sunset: "18:22", holiday: false }
+                22u8 => DayInfo { tithi: "चतुर्दशी", festival: "", festival_en: "", sunrise: "05:50", sunset: "18:22", holiday: false }
+                23u8 => DayInfo { tithi: "औंसी", festival: "घोडेजात्रा (काठमाडौं उपत्यका बिदा)", festival_en: "Ghode Jaatra", sunrise: "05:49", sunset: "18:23", holiday: true }
+                24u8 => DayInfo { tithi: "प्रतिपदा", festival: "तेल लगाउने र निमको पात खाने दिन / ज्योतिष दिवस / विश्व स्वास्थ्य दिवस", festival_en: "Tel Lagaune Ra Nimko Pat Khane Din / Astrologers Day / World Health Day", sunrise: "05:48", sunset: "18:23", holiday: false }
+                25u8 => DayInfo { tithi: "द्वितीया", festival: "", festival_en: "", sunrise: "05:47", sunset: "18:24", holiday: false }
+                26u8 => DayInfo { tithi: "तृतिया", festival: "गौरी व्रत / मत्स्य जयन्ती व्रत", festival_en: "Gauri Wrata / Matsya Jayanti Vrata", sunrise: "05:46", sunset: "18:25", holiday: false }
+                27u8 => DayInfo { tithi: "चतुर्थी", festival: "", festival_en: "", sunrise: "05:45", sunset: "18:25", holiday: false }
+                28u8 => DayInfo { tithi: "पञ्चमी", festival: "", festival_en: "", sunrise: "05:44", sunset: "18:26", holiday: false }
+                29u8 => DayInfo { tithi: "षष्ठी", festival: "विश्व ज्योतिष स्थापना दिवस / अन्तर्राष्ट्रिय मानव अन्तरिक्ष उडान दिवस", festival_en: "World Astrology Foundation Day / International Day of Human Space Flight", sunrise: "05:43", sunset: "18:26", holiday: false }
+                30u8 => DayInfo { tithi: "सप्तमी", festival: "", festival_en: "", sunrise: "05:42", sunset: "18:27", holiday: false }
+                _ => empty_day()
+            }
+            _ => empty_day()
+        }
+    }
+    empty_day()
+}
+
+test "loads BS 2083 holiday, event, and sunrise data" {
+    let poush15 = day_info(2083u16, 9u8, 15u8)
+    assert poush15.holiday
+    assert poush15.festival != ""
+    assert poush15.festival_en != ""
+    assert poush15.tithi != ""
+    assert poush15.sunrise != ""
+    assert poush15.sunset != ""
+    let ny = day_info(2083u16, 1u8, 1u8)
+    assert ny.holiday
+}
