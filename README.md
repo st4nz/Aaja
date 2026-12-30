@@ -1,5 +1,6 @@
 # Aaja (आज)
 
+[![CI](https://img.shields.io/github/actions/workflow/status/st4nz/Aaja/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/st4nz/Aaja/actions)
 [![Release](https://img.shields.io/github/v/release/st4nz/Aaja?style=flat-square)](https://github.com/st4nz/Aaja/releases)
 [![macOS 15.0+](https://img.shields.io/badge/macOS-15.0%2B-000000?style=flat-square&logo=apple)](https://github.com/st4nz/Aaja#requirements)
 [![Apple Silicon](https://img.shields.io/badge/arch-arm64-blue?style=flat-square)](https://github.com/st4nz/Aaja#requirements)

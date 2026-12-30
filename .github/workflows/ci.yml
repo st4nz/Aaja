@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    env:
+      BLOOD_VERSION: v0.0.28
+      BLOOD_TARBALL: blood-0.0.28-macos-arm64.tar.gz
+      BLOOD_SHA256: 67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Blood toolchain and packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.blood
+            ~/.cache/blood
+          key: blood-${{ env.BLOOD_VERSION }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.lock') }}
+
+      - name: Install Blood ${{ env.BLOOD_VERSION }}
+        run: |
+          if [ ! -x "$HOME/.blood/toolchains/${BLOOD_VERSION}/blood" ]; then
+            mkdir -p "$HOME/.blood/toolchains/${BLOOD_VERSION}" "$HOME/.blood/bin"
+            curl -sfL "https://github.com/anomalyco/blood/releases/download/${BLOOD_VERSION}/${BLOOD_TARBALL}" -o "/tmp/${BLOOD_TARBALL}"
+            echo "${BLOOD_SHA256}  /tmp/${BLOOD_TARBALL}" | shasum -a 256 -c -
+            tar -xzf "/tmp/${BLOOD_TARBALL}" -C "$HOME/.blood/toolchains/${BLOOD_VERSION}"
+            rm -f "/tmp/${BLOOD_TARBALL}"
+            ln -sfn "$HOME/.blood/toolchains/${BLOOD_VERSION}" "$HOME/.blood/default"
+            ln -sfn "../default/blood" "$HOME/.blood/bin/blood"
+            ln -sfn "../default/blood-dev" "$HOME/.blood/bin/blood-dev"
+          fi
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          "$HOME/.blood/bin/blood" --version || true
+
+      - name: Run unit tests
+        run: blood test
+
+      - name: Build Aaja.app and Aaja.dmg
+        run: |
+          ./build-dmg.sh
+          hdiutil verify build/Aaja.dmg
+          du -sh build/Aaja.app build/Aaja.app/Contents/MacOS/aaja build/Aaja.dmg
+
+      - name: Upload Aaja.dmg artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aaja-macos-arm64
+          path: build/Aaja.dmg
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - name: Download Aaja.dmg artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Aaja-macos-arm64
+          path: build
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" build/Aaja.dmg --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" build/Aaja.dmg --generate-notes
+          fi
