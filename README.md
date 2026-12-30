@@ -46,6 +46,35 @@ open "build/Aaja.app"
 | `calendar_bridge.c` | Tiny C/ObjC bridge for button actions, reusable timer, menu delegate, wake observer, and launch at login |
 | `main.blood` | Menu-bar app, lazy calendar view, card details, EN/ने toggle, and NPT clock |
 
+## Metrics (`v0.1.0`, Apple Silicon)
+
+Measured on macOS 27.2.1 (`arm64`) with `du`, `footprint`, `leaks`, `ps`, and `blood test`.
+
+### Size
+
+| Artifact | Size |
+|---|---|
+| `Aaja.dmg` (compressed installer) | **296 KB** (`302,523` B) |
+| `Aaja.app` bundle | **492 KB** |
+| `Contents/MacOS/aaja` binary | **316 KB** (`319,568` B) |
+| `Contents/Resources/Aaja.icns` | **168 KB** (`168,859` B) |
+| Source code (`*.blood` + `calendar_bridge.c`) | **2,396 lines** (5 files) |
+
+### Runtime & Memory
+
+| Metric | Value |
+|---|---|
+| Idle CPU (menu closed) | **0.0%** |
+| Background wakeups (menu closed) | **1 / day** (at `00:00:00.050` NPT) |
+| Memory footprint (fresh launch, menu closed) | **~13 MB** (6.1 MB live heap, 28,315 nodes) |
+| Memory footprint (after opening calendar, 11 min uptime) | **~31 MB** (10.3 MB live heap, 44,858 nodes; RSS ~29.6 MB) |
+| Peak footprint (menu open) | **~43.7 MB** |
+| CoreAnimation dirty memory | **368 KB** (9 regions) |
+| Memory leaks (`leaks`) | **0 leaks (0 bytes)** |
+| Unit tests (`blood test`) | **10 / 10 passed** |
+
+> Memory footprint grows after first menu open because macOS loads AppKit, CoreText, and Devanagari font/image caches into the process; `leaks` reports 0 leaked bytes. Calendar subviews are built lazily on `menuWillOpen:` and freed on `menuDidClose:`.
+
 ## Notes
 
 - Date range: 1943-04-14 .. 2043-04-13 (BS 2000 .. 2099). Calendar browser covers BS 2083–2084.
