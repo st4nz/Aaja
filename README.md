@@ -13,7 +13,17 @@ with seconds and offset vs system time.
 - **Apple Silicon (`arm64`)**
 - [Blood](https://github.com/anomalyco/blood) toolchain installed at `~/.blood/bin` (to build from source)
 
-## Run
+## Install
+
+Download `Aaja.dmg` from [Releases](https://github.com/st4nz/Aaja/releases), open it, and drag **Aaja** into **Applications**.
+
+Because the app is ad-hoc signed (not notarized with a paid Apple Developer ID), macOS may warn on first launch:
+- Open **System Settings → Privacy & Security → Open Anyway**, or run:
+  ```sh
+  xattr -dr com.apple.quarantine /Applications/Aaja.app
+  ```
+
+## Build from source
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
