@@ -391,7 +391,7 @@ fn build_calendar_view(app: objc.Id<NsApplication>, today: NepaliDate, selected:
 
     let content_w = CAL_WIDTH - CAL_PAD_X * 2.0
     add_label(view_id, title, CAL_PAD_X, CAL_PAD_TOP, 148.0, CAL_TITLE_H, total_h, TEXT_ALIGN_LEFT, title_font, label_color)
-    add_label(view_id, subtitle, CAL_PAD_X, CAL_PAD_TOP + CAL_TITLE_H, 152.0, CAL_SUBTITLE_H, total_h, TEXT_ALIGN_LEFT, subtitle_font, secondary_color)
+    add_label(view_id, subtitle, CAL_PAD_X, CAL_PAD_TOP + CAL_TITLE_H, 154.0, CAL_SUBTITLE_H, total_h, TEXT_ALIGN_LEFT, event_en_font, secondary_color)
 
     let nav_target = Bridge.nav_target()
     defer objc.end_autoreleased(move nav_target)
@@ -501,9 +501,9 @@ fn build_calendar_view(app: objc.Id<NsApplication>, today: NepaliDate, selected:
     let sel_is_weekend = selected.weekday == 0u8 || selected.weekday == 6u8
     let sel_is_badge = sel_info.holiday || sel_is_weekend
 
-    // 1. Date header row with optional holiday/weekend pill badge on the right
+    // 1. Date header row with optional holiday/weekend pill badge + relative day offset on the right
     let badge_w = if en { 90.0 } else { 86.0 }
-    let head_w = if sel_is_badge { content_w - badge_w - 8.0 } else { content_w }
+    let head_w = content_w - badge_w - 8.0
     let sel_title = if en { format_en_long(selected) } else { format_ne_long(selected) }
     add_label(view_id, sel_title, CAL_PAD_X, list_top + 10.0, head_w, 21.0, total_h, TEXT_ALIGN_LEFT, detail_title_font, label_color)
     let sel_alt = if en { format_ne(selected) } else { format_en(selected) }
@@ -512,15 +512,21 @@ fn build_calendar_view(app: objc.Id<NsApplication>, today: NepaliDate, selected:
         .None => sel_alt
     }
     add_label(view_id, sel_ad_line, CAL_PAD_X, list_top + 31.0, head_w, 16.0, total_h, TEXT_ALIGN_LEFT, subtitle_font, secondary_color)
+    let badge_x = CAL_PAD_X + content_w - badge_w
+    let rel_str = format_relative_days(selected, today, en)
     if sel_is_badge {
-        let badge_x = CAL_PAD_X + content_w - badge_w
-        add_box(view_id, badge_x, list_top + 16.0, badge_w, 22.0, total_h, hol_badge_bg, 6.0)
+        add_box(view_id, badge_x, list_top + 10.0, badge_w, 20.0, total_h, hol_badge_bg, 6.0)
         let badge_txt = if sel_info.holiday {
             if en { "Public Holiday" } else { "सार्वजनिक बिदा" }
         } else {
             if en { "Weekend" } else { "साप्ताहिक बिदा" }
         }
-        add_label(view_id, badge_txt, badge_x, list_top + 19.0, badge_w, 16.0, total_h, TEXT_ALIGN_CENTER, micro_font, red_color)
+        add_label(view_id, badge_txt, badge_x, list_top + 12.0, badge_w, 16.0, total_h, TEXT_ALIGN_CENTER, micro_font, red_color)
+        if rel_str != "" {
+            add_label(view_id, rel_str, badge_x, list_top + 32.0, badge_w, 14.0, total_h, TEXT_ALIGN_RIGHT, micro_font, secondary_color)
+        }
+    } else if rel_str != "" {
+        add_label(view_id, rel_str, badge_x, list_top + 18.0, badge_w, 16.0, total_h, TEXT_ALIGN_RIGHT, micro_font, secondary_color)
     }
 
     // 2. Two-column tithi / sunrise-sunset strip (or pending-release card for BS 2084)

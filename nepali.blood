@@ -437,6 +437,41 @@ pub fn format_en_long(d: NepaliDate) -> str {
     out
 }
 
+/// Format relative day difference from `today` to `selected` in English or Nepali.
+pub fn format_relative_days(selected: NepaliDate, today: NepaliDate, en: bool) -> str {
+    let sel_days = match to_days(selected.year, selected.month, selected.day) {
+        .Some(d) => d
+        .None => return ""
+    }
+    let today_days = match to_days(today.year, today.month, today.day) {
+        .Some(d) => d
+        .None => return ""
+    }
+    let diff = sel_days - today_days
+    if diff == 0i64 {
+        return if en { "Today" } else { "आज" }
+    }
+    let abs_d = (if diff > 0i64 { diff } else { -diff }).to_u64()
+    if en {
+        let out: str = ""
+        if diff > 0i64 {
+            out.push("in ")
+            std.text.push_u64(mut out, abs_d)
+            out.push(if abs_d == 1u64 { " day" } else { " days" })
+        } else {
+            std.text.push_u64(mut out, abs_d)
+            out.push(if abs_d == 1u64 { " day ago" } else { " days ago" })
+        }
+        out
+    } else {
+        if diff > 0i64 {
+            "${number_ne(abs_d)} दिनपछि"
+        } else {
+            "${number_ne(abs_d)} दिनअघि"
+        }
+    }
+}
+
 /// "2083-09-15"
 pub fn format_iso(d: NepaliDate) -> str {
     let out: str = ""
@@ -542,4 +577,21 @@ test "computes Nepal time offset differences and minute delay" {
     assert ns_until_next_second(npt) == 1050000000i64
     let before_mid = std.time.at_offset(std.time.parse_rfc3339("2026-12-30T18:14:50Z")?, NEPAL_OFFSET_SECS)
     assert ns_until_next_midnight(before_mid) == 10050000000i64
+}
+
+test "formats relative day offset" {
+    let today = NepaliDate { year: 2083u16, month: 9u8, day: 15u8, weekday: 3u8 }
+    let tomorrow = NepaliDate { year: 2083u16, month: 9u8, day: 16u8, weekday: 4u8 }
+    let plus5 = NepaliDate { year: 2083u16, month: 9u8, day: 20u8, weekday: 1u8 }
+    let yesterday = NepaliDate { year: 2083u16, month: 9u8, day: 14u8, weekday: 2u8 }
+    let minus5 = NepaliDate { year: 2083u16, month: 9u8, day: 10u8, weekday: 5u8 }
+
+    assert format_relative_days(today, today, true) == "Today"
+    assert format_relative_days(today, today, false) == "आज"
+    assert format_relative_days(tomorrow, today, true) == "in 1 day"
+    assert format_relative_days(plus5, today, true) == "in 5 days"
+    assert format_relative_days(plus5, today, false) == "५ दिनपछि"
+    assert format_relative_days(yesterday, today, true) == "1 day ago"
+    assert format_relative_days(minus5, today, true) == "5 days ago"
+    assert format_relative_days(minus5, today, false) == "५ दिनअघि"
 }

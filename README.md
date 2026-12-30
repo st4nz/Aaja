@@ -4,8 +4,18 @@ A tiny macOS menu-bar app, written in [Blood](https://github.com/anomalyco/blood
 Bikram Sambat date — e.g. **२०८३ पौष १५** — synced to **Nepal Time (UTC+05:45)**.
 
 Click it for the full BS 2083–2084 calendar grid, clickable day details (tithi, sunrise/sunset,
-Nepali + English festivals, public holidays), an **EN / ने** toggle, and a live Nepal Time clock
-with seconds and offset vs system time.
+Nepali + English festivals, public holidays, relative day offset), an **EN / ने** toggle, and a
+live Nepal Time clock with seconds and offset vs system time.
+
+## Screenshots
+
+| Menu bar (Nepali) | Menu bar (English) |
+|---|---|
+| ![Menu bar Nepali](screenshots/menu-bar-ne.png) | ![Menu bar English](screenshots/menu-bar-en.png) |
+
+| Calendar (Nepali, with hover tooltip) | Calendar (English) |
+|---|---|
+| <img src="screenshots/calendar-ne.png" width="320" alt="Aaja calendar in Nepali mode" /> | <img src="screenshots/calendar-en.png" width="320" alt="Aaja calendar in English mode" /> |
 
 ## Requirements
 
