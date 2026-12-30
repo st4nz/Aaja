@@ -1,11 +1,19 @@
 # Aaja (आज)
 
-A tiny macOS menu-bar app, written in [Blood](https://github.com/anomalyco/blood), that shows today's
-Bikram Sambat date — e.g. **२०८३ पौष १५** — synced to **Nepal Time (UTC+05:45)**.
+[![Release](https://img.shields.io/github/v/release/st4nz/Aaja?style=flat-square)](https://github.com/st4nz/Aaja/releases)
+[![macOS 15.0+](https://img.shields.io/badge/macOS-15.0%2B-000000?style=flat-square&logo=apple)](https://github.com/st4nz/Aaja#requirements)
+[![Apple Silicon](https://img.shields.io/badge/arch-arm64-blue?style=flat-square)](https://github.com/st4nz/Aaja#requirements)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-Click it for the full BS 2083–2084 calendar grid, clickable day details (tithi, sunrise/sunset,
-Nepali + English festivals, public holidays, relative day offset), an **EN / ने** toggle, and a
-live Nepal Time clock with seconds and offset vs system time.
+A tiny native macOS menu-bar Bikram Sambat calendar and live Nepal Time clock, written in [Blood](https://github.com/anomalyco/blood).
+
+## Features
+
+- **Always Nepal Time (UTC+05:45):** menu-bar date, midnight rollover (`00:00:00.050` NPT), and live clock with seconds + offset vs your system clock — works accurately from any timezone.
+- **Full BS 2083–2084 calendar grid:** weekends (Sunday & Saturday) and public holidays in red, festival dots, and native hover tooltips.
+- **Clickable day details:** tithi, sunrise/sunset, Nepali + English festival names, holiday/weekend badge, and relative day offset (`Today`, `in 5 days`, `13 days ago`).
+- **Instant EN / ने toggle:** switches both the calendar popup and menu-bar title between Nepali and English.
+- **Ultra-lightweight:** lazy-builds the calendar on open, frees all views on close, ticks seconds only while open, and sleeps until midnight when closed (`0.0%` idle CPU, `1` wakeup/day).
 
 ## Screenshots
 
@@ -19,9 +27,9 @@ live Nepal Time clock with seconds and offset vs system time.
 
 ## Requirements
 
-- **macOS 15.0 (Sequoia) or later** (macOS only; Windows/Linux are not supported)
+- **macOS 15.0 (Sequoia) or later** (macOS only; Windows and Linux are not supported)
 - **Apple Silicon (`arm64`)**
-- [Blood](https://github.com/anomalyco/blood) toolchain installed at `~/.blood/bin` (to build from source)
+- [Blood](https://github.com/anomalyco/blood) toolchain installed at `~/.blood/bin` (only needed to build from source)
 
 ## Install
 
@@ -33,46 +41,57 @@ Because the app is ad-hoc signed (not notarized with a paid Apple Developer ID),
   xattr -dr com.apple.quarantine /Applications/Aaja.app
   ```
 
+Once opened, Aaja registers itself to launch at login using `SMAppService.mainApp`.
+
+## Uninstall
+
+1. Disable **Aaja** in **System Settings → General → Login Items**.
+2. Quit **Aaja** from the menu bar and delete `/Applications/Aaja.app`.
+
 ## Build from source
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
 
-# straight from source
+# run straight from source
 blood run
 
-# or bundle a .app you can double-click
+# run unit tests
+blood test
+
+# build Aaja.app
 ./build-app.sh
 open "build/Aaja.app"
+
+# package drag-and-drop Aaja.dmg
+./build-dmg.sh
 ```
 
 ## Files
 
-| File | What it holds |
+| File | Purpose |
 |---|---|
 | `nepali.blood` | BS↔AD conversion (BS 2000–2099), Nepal Time helpers, Nepali/English formatting, tests |
 | `calendar_data.blood` | Offline BS 2083–2084 day data (tithi, sunrise/sunset, festivals, holidays) |
 | `appkit.blood` | Minimal AppKit FFI: `NSStatusItem`, `NSMenu`, `NSView`, `NSButton`, `NSTextField`, `CALayer` |
 | `calendar_bridge.c` | Tiny C/ObjC bridge for button actions, reusable timer, menu delegate, wake observer, and launch at login |
 | `main.blood` | Menu-bar app, lazy calendar view, card details, EN/ने toggle, and NPT clock |
+| `build-app.sh` | Builds, icons, and ad-hoc signs `build/Aaja.app` |
+| `build-dmg.sh` | Packages `build/Aaja.app` into compressed `build/Aaja.dmg` |
 
 ## Metrics (`v0.1.0`, Apple Silicon)
 
 Measured on macOS 27.2.1 (`arm64`) with `du`, `footprint`, `leaks`, `ps`, and `blood test`.
 
-### Size
-
-| Artifact | Size |
+| Size | Value |
 |---|---|
 | `Aaja.dmg` (compressed installer) | **296 KB** (`302,523` B) |
 | `Aaja.app` bundle | **492 KB** |
 | `Contents/MacOS/aaja` binary | **316 KB** (`319,568` B) |
 | `Contents/Resources/Aaja.icns` | **168 KB** (`168,859` B) |
-| Source code (`*.blood` + `calendar_bridge.c`) | **2,396 lines** (5 files) |
+| Source code (`*.blood` + `calendar_bridge.c`) | **2,454 lines** (5 files) |
 
-### Runtime & Memory
-
-| Metric | Value |
+| Runtime & Memory | Value |
 |---|---|
 | Idle CPU (menu closed) | **0.0%** |
 | Background wakeups (menu closed) | **1 / day** (at `00:00:00.050` NPT) |
@@ -81,18 +100,17 @@ Measured on macOS 27.2.1 (`arm64`) with `du`, `footprint`, `leaks`, `ps`, and `b
 | Peak footprint (menu open) | **~43.7 MB** |
 | CoreAnimation dirty memory | **368 KB** (9 regions) |
 | Memory leaks (`leaks`) | **0 leaks (0 bytes)** |
-| Unit tests (`blood test`) | **10 / 10 passed** |
+| Unit tests (`blood test`) | **11 / 11 passed** |
 
 > Memory footprint grows after first menu open because macOS loads AppKit, CoreText, and Devanagari font/image caches into the process; `leaks` reports 0 leaked bytes. Calendar subviews are built lazily on `menuWillOpen:` and freed on `menuDidClose:`.
 
 ## Notes
 
-- Date range: 1943-04-14 .. 2043-04-13 (BS 2000 .. 2099). Calendar browser covers BS 2083–2084.
-- Midnight rollover and live clock always follow Nepal Time (`UTC+05:45`), plus immediate refresh on wake from sleep.
-- Launches automatically at login once `Aaja.app` is opened (`SMAppService.mainApp`).
-- Run `blood test` for unit tests. `blood lint` reports a known `std.Unsafe` refusal in the `objc` dependency's unused `class_builder.blood` helpers.
+- **BS 2084 data:** month grids, AD dates, and weekends for BS 2084 are included; tithi, sunrise/sunset, festivals, and public holidays will be added once officially published.
+- **Conversion range:** 1943-04-14 .. 2043-04-13 (BS 2000 .. 2099). Calendar browser covers BS 2083–2084.
+- **Sleep/wake:** refreshes immediately on wake via `NSWorkspaceDidWakeNotification`.
+- **Lint note:** `blood lint` reports a known `std.Unsafe` refusal in the `objc` dependency's unused `class_builder.blood` helpers.
 
 ## License
 
 [MIT](LICENSE)
-
