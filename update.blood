@@ -1,0 +1,165 @@
+/// Semantic version comparison and GitHub latest-release JSON parsing.
+namespace nepali_date
+
+pub const APP_VERSION: str = "0.1.2"
+
+@derive(Eq, Show)
+pub struct ReleaseInfo {
+    pub tag: str
+    pub url: str
+}
+
+/// Parse "v1.2.3" or "1.2.3" into (major, minor, patch). Rejects prerelease or malformed tags.
+pub fn parse_semver(tag: str) -> Option<(u64, u64, u64)> {
+    let s = std.text.trim(tag)
+    if s.is_empty() {
+        return .None
+    }
+    let start: u64 = 0u64
+    let first = s.byte(0u64)
+    if first == 118u8 || first == 86u8 { // 'v' or 'V'
+        start = 1u64
+    }
+    let parts: [u64; 3] = [0u64, 0u64, 0u64]
+    let part_idx: u64 = 0u64
+    let has_digit = false
+    let i = start
+    while i < s.len() {
+        let b = s.byte(i)
+        if b >= 48u8 && b <= 57u8 {
+            parts[part_idx] = parts[part_idx] * 10u64 + (b - 48u8).to_u64()
+            has_digit = true
+        } else if b == 46u8 { // '.'
+            if !has_digit || part_idx >= 2u64 {
+                return .None
+            }
+            part_idx += 1u64
+            has_digit = false
+        } else {
+            return .None
+        }
+        i += 1u64
+    }
+    if !has_digit || part_idx != 2u64 {
+        return .None
+    }
+    .Some((parts[0], parts[1], parts[2]))
+}
+
+/// Return true when `latest_tag` represents a strictly higher semver than `current`.
+pub fn is_newer_version(latest_tag: str, current: str) -> bool {
+    let l = match parse_semver(latest_tag) {
+        .Some(v) => v
+        .None => return false
+    }
+    let c = match parse_semver(current) {
+        .Some(v) => v
+        .None => return false
+    }
+    if l.0 != c.0 {
+        return l.0 > c.0
+    }
+    if l.1 != c.1 {
+        return l.1 > c.1
+    }
+    l.2 > c.2
+}
+
+/// Extract a double-quoted string value for `"key"` starting at or after `from`.
+fn extract_json_str(text: str, key: str, from: u64) -> Option<(str, u64)> {
+    let needle = "\"${key}\""
+    let kpos = std.text.find_from(text, needle, from) catch { NotFound { .. } => return .None }
+    let i = kpos + needle.len()
+    while i < text.len() && (text.byte(i) == 32u8 || text.byte(i) == 9u8 || text.byte(i) == 10u8 || text.byte(i) == 13u8) {
+        i += 1u64
+    }
+    if i >= text.len() || text.byte(i) != 58u8 { // ':'
+        return .None
+    }
+    i += 1u64
+    while i < text.len() && (text.byte(i) == 32u8 || text.byte(i) == 9u8 || text.byte(i) == 10u8 || text.byte(i) == 13u8) {
+        i += 1u64
+    }
+    if i >= text.len() || text.byte(i) != 34u8 { // '"'
+        return .None
+    }
+    i += 1u64
+    let out: str = ""
+    while i < text.len() {
+        let b = text.byte(i)
+        if b == 92u8 && i + 1u64 < text.len() { // '\'
+            out.push(text[i + 1u64..i + 2u64])
+            i += 2u64
+        } else if b == 34u8 { // '"'
+            return .Some((out, i + 1u64))
+        } else {
+            out.push(text[i..i + 1u64])
+            i += 1u64
+        }
+    }
+    .None
+}
+
+/// Parse GitHub's `/releases/latest` JSON payload without pulling in `std.json`.
+/// Prefers a `.dmg` asset download URL over `html_url`.
+pub fn parse_latest_release(text: str) -> Option<ReleaseInfo> {
+    if text.is_empty() || text.byte(0u64) != 123u8 { // '{'
+        return .None
+    }
+    let tag = match extract_json_str(text, "tag_name", 0u64) {
+        .Some((v, _)) => v
+        .None => return .None
+    }
+    if tag == "" {
+        return .None
+    }
+    let html_url = match extract_json_str(text, "html_url", 0u64) {
+        .Some((v, _)) => v
+        .None => ""
+    }
+    let dmg_url = ""
+    let pos: u64 = 0u64
+    loop {
+        match extract_json_str(text, "browser_download_url", pos) {
+            .Some((dl, next_pos)) => {
+                if dl.ends_with(".dmg") {
+                    dmg_url = dl
+                    break
+                }
+                pos = next_pos
+            }
+            .None => break
+        }
+    }
+    let url = if dmg_url != "" { dmg_url } else { html_url }
+    if url == "" {
+        return .None
+    }
+    .Some(ReleaseInfo { tag, url })
+}
+
+test "parses and compares semantic versions" {
+    assert parse_semver("v0.1.2") == .Some((0u64, 1u64, 2u64))
+    assert parse_semver("1.10.0") == .Some((1u64, 10u64, 0u64))
+    assert parse_semver("v0.1.2-beta.1").is_none()
+    assert parse_semver("invalid").is_none()
+    assert is_newer_version("v0.1.2", "0.1.1")
+    assert is_newer_version("v0.2.0", "0.1.9")
+    assert is_newer_version("v1.0.0", "0.9.9")
+    assert !is_newer_version("v0.1.1", "0.1.1")
+    assert !is_newer_version("v0.1.0", "0.1.1")
+}
+
+test "parses GitHub latest release JSON and prefers dmg asset" {
+    let payload = "{\"tag_name\":\"v0.2.0\",\"html_url\":\"https://github.com/st4nz/Aaja/releases/tag/v0.2.0\",\"assets\":[{\"name\":\"Aaja.dmg\",\"browser_download_url\":\"https://github.com/st4nz/Aaja/releases/download/v0.2.0/Aaja.dmg\"}]}"
+    let info = parse_latest_release(payload) ?? ReleaseInfo { tag: "", url: "" }
+    assert info.tag == "v0.2.0"
+    assert info.url == "https://github.com/st4nz/Aaja/releases/download/v0.2.0/Aaja.dmg"
+
+    let fallback = "{\"tag_name\":\"v0.2.1\",\"html_url\":\"https://github.com/st4nz/Aaja/releases/tag/v0.2.1\",\"assets\":[]}"
+    let info2 = parse_latest_release(fallback) ?? ReleaseInfo { tag: "", url: "" }
+    assert info2.tag == "v0.2.1"
+    assert info2.url == "https://github.com/st4nz/Aaja/releases/tag/v0.2.1"
+
+    assert parse_latest_release("{not json").is_none()
+}

@@ -987,6 +987,20 @@ fn install_menu(app: objc.Id<NsApplication>, item: objc.Id<NsStatusItem>) needs 
     defer objc.end_autoreleased(move separator)
     AppKit.add_item(menu, separator)
 
+    try {
+        let upd_ns = to_nsstring("Check for Updates…")?
+        defer objc.end_autoreleased(move upd_ns)
+        let upd_alloc = AppKit.alloc_menu_item(AppKit.menu_item_class())
+        defer objc.release(move upd_alloc)
+        let upd_item = objc.with_id(upd_alloc) { mi => AppKit.init_menu_item(mi, upd_ns, quit_sel, empty_ns) }
+        defer objc.end_autoreleased(move upd_item)
+        Bridge.set_update_target(upd_item)
+        AppKit.add_item(menu, upd_item)
+        Assoc.set_associated_item(app, std.ffi.cstr_static("nepali_date.update_item"), upd_item, 1u64)
+    } catch {
+        std.Malformed { .. } => ()
+    }
+
     let quit_alloc = AppKit.alloc_menu_item(AppKit.menu_item_class())
     defer objc.release(move quit_alloc)
     let quit_item = objc.with_id(quit_alloc) { mi => AppKit.init_menu_item(mi, quit_ns, quit_sel, empty_ns) }
@@ -998,6 +1012,98 @@ fn install_menu(app: objc.Id<NsApplication>, item: objc.Id<NsStatusItem>) needs 
     let day_num = AppKit.number_with_i64(AppKit.number_class(), std.time.days_from_civil(npt.date))
     defer objc.end_autoreleased(move day_num)
     Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.last_day"), day_num, 1u64)
+}
+
+fn show_update_alert(title: str, body: str, primary: str, secondary: str, open_url: str) needs { Bridge, std.mem.Arena } {
+    try {
+        let t = std.ffi.CStr.from_str(title)?
+        let b = std.ffi.CStr.from_str(body)?
+        let p = std.ffi.CStr.from_str(primary)?
+        let s = std.ffi.CStr.from_str(secondary)?
+        let u = std.ffi.CStr.from_str(open_url)?
+        Bridge.show_alert(t, b, p, s, u)
+    } catch {
+        std.Malformed { .. } => ()
+    }
+}
+
+/// Triggered when the user clicks "Check for Updates…" in the menu.
+@c_fn("nepali_date_check_update_cb")
+pub fn check_update_cb() {
+    provide {
+        Bridge,
+    } {
+        Bridge.check_update(1i64)
+    }
+}
+
+/// Called on the main queue when GitHub's `/releases/latest` request completes.
+@c_fn("nepali_date_update_result_cb")
+pub fn update_result_cb(json: std.ffi.CStr, manual: i64, ok: i64) {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        objc.with_autorelease_pool(|| {
+            if ok == 0i64 {
+                if manual != 0i64 {
+                    show_update_alert("Couldn't check for updates", "Please check your internet connection or try again later.", "OK", "", "")
+                }
+                return
+            }
+            let text = json.to_str() catch { std.Malformed { .. } => "" }
+            match parse_latest_release(text) {
+                .Some(info) => {
+                    if is_newer_version(info.tag, APP_VERSION) {
+                        let app = AppKit.shared_application(AppKit.application_class())
+                        defer objc.end_autoreleased(move app)
+                        match Assoc.get_associated_item(app, std.ffi.cstr_static("nepali_date.update_item")) {
+                            .Some(upd_item) => {
+                                defer objc.end_autoreleased(move upd_item)
+                                try {
+                                    let lbl = to_nsstring("Update Available: ${info.tag}…")?
+                                    defer objc.end_autoreleased(move lbl)
+                                    AppKit.set_item_title(upd_item, lbl)
+                                } catch {
+                                    std.Malformed { .. } => ()
+                                }
+                            }
+                            .None => ()
+                        }
+                        if manual != 0i64 {
+                            show_update_alert(
+                                "Aaja ${info.tag} is available",
+                                "You are currently running v${APP_VERSION}. Download the latest DMG from GitHub?",
+                                "Download",
+                                "Later",
+                                info.url,
+                            )
+                        }
+                    } else if manual != 0i64 {
+                        show_update_alert(
+                            "You're up to date!",
+                            "Aaja v${APP_VERSION} is the latest version.",
+                            "OK",
+                            "",
+                            "",
+                        )
+                    }
+                }
+                .None => {
+                    if manual != 0i64 {
+                        show_update_alert("Couldn't check for updates", "Received an unexpected response from GitHub.", "OK", "", "")
+                    }
+                }
+            }
+        })
+    }
 }
 
 fn run_app() needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } fails { std.sys.IoError } {
@@ -1019,6 +1125,7 @@ fn run_app() needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.A
         install_menu(app, item)
         Bridge.register_wake_observer()
         Bridge.register_login_item()
+        Bridge.schedule_startup_update_check()
         schedule_tick()
     })
 

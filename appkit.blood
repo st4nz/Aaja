@@ -178,6 +178,10 @@ pub extern service Bridge {
     fn is_menu_open() -> i64 = "nepali_date_is_menu_open";
     fn set_menu_delegate(menu: objc.Id<NsMenu>) = "nepali_date_set_menu_delegate";
     fn clear_assoc(app: objc.Id<NsApplication>, key: std.ffi.CStr) = "nepali_date_clear_assoc";
+    fn check_update(manual: i64) = "nepali_date_check_update";
+    fn schedule_startup_update_check() = "nepali_date_schedule_startup_update_check";
+    fn set_update_target(item: objc.Id<NsMenuItem>) = "nepali_date_set_update_target";
+    fn show_alert(title: std.ffi.CStr, body: std.ffi.CStr, primary: std.ffi.CStr, secondary: std.ffi.CStr, open_url: std.ffi.CStr) = "nepali_date_show_alert";
 }
 
 /// Objective-C associated objects: stash the status item, container view, and state on NSApplication.
@@ -190,4 +194,6 @@ pub extern service Assoc {
     fn get_associated_view(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsView>> = "objc_getAssociatedObject";
     fn set_associated_text(app: objc.Id<NsApplication>, key: std.ffi.CStr, value: objc.Id<NsTextField>, policy: u64) = "objc_setAssociatedObject";
     fn get_associated_text(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsTextField>> = "objc_getAssociatedObject";
+    fn set_associated_item(app: objc.Id<NsApplication>, key: std.ffi.CStr, value: objc.Id<NsMenuItem>, policy: u64) = "objc_setAssociatedObject";
+    fn get_associated_item(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsMenuItem>> = "objc_getAssociatedObject";
 }

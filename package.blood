@@ -1,6 +1,6 @@
 Package {
     name: "nepali_date"
-    version: "0.1.0"
+    version: "0.1.2"
     entry: "nepali_date.main"
     deps: [Dep { name: "objc", source: .Blood, allow_ffi: true }]
     ffi: Ffi {
@@ -70,6 +70,8 @@ Package {
             "nepali_date_wake_cb",
             "nepali_date_menu_open_cb",
             "nepali_date_menu_close_cb",
+            "nepali_date_check_update_cb",
+            "nepali_date_update_result_cb",
             "nepali_date_nav_target",
             "nepali_date_clear_subviews",
             "nepali_date_register_wake_observer",
@@ -78,6 +80,10 @@ Package {
             "nepali_date_is_menu_open",
             "nepali_date_set_menu_delegate",
             "nepali_date_clear_assoc",
+            "nepali_date_check_update",
+            "nepali_date_schedule_startup_update_check",
+            "nepali_date_set_update_target",
+            "nepali_date_show_alert",
         ]
         macos: Link {
             c_sources: ["calendar_bridge.c"]

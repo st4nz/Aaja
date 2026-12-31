@@ -14,6 +14,7 @@ A tiny native macOS menu-bar Bikram Sambat calendar and live Nepal Time clock, w
 - **Full BS 2083–2084 calendar grid:** weekends (Sunday & Saturday) and public holidays in red, festival dots, and native hover tooltips.
 - **Clickable day details:** tithi, sunrise/sunset, Nepali + English festival names, holiday/weekend badge, and relative day offset (`Today`, `in 5 days`, `13 days ago`).
 - **Instant EN / ने toggle:** switches both the calendar popup and menu-bar title between Nepali and English.
+- **Auto-update check:** silently checks GitHub Releases once a day (and on demand via **Check for Updates…**) and opens the latest DMG when a newer version is available.
 - **Ultra-lightweight:** lazy-builds the calendar on open, frees all views on close, ticks seconds only while open, and sleeps until midnight when closed (`0.0%` idle CPU, `1` wakeup/day).
 
 ## Screenshots
@@ -75,7 +76,8 @@ open "build/Aaja.app"
 | `nepali.blood` | BS↔AD conversion (BS 2000–2099), Nepal Time helpers, Nepali/English formatting, tests |
 | `calendar_data.blood` | Offline BS 2083–2084 day data (tithi, sunrise/sunset, festivals, holidays) |
 | `appkit.blood` | Minimal AppKit FFI: `NSStatusItem`, `NSMenu`, `NSView`, `NSButton`, `NSTextField`, `CALayer` |
-| `calendar_bridge.c` | Tiny C/ObjC bridge for button actions, reusable timer, menu delegate, wake observer, and launch at login |
+| `calendar_bridge.c` | Tiny C/ObjC bridge for button actions, reusable timer, menu delegate, wake observer, login item, and async update check |
+| `update.blood` | Semantic version comparison and GitHub `/releases/latest` parser |
 | `main.blood` | Menu-bar app, lazy calendar view, card details, EN/ने toggle, and NPT clock |
 | `build-app.sh` | Builds, icons, and ad-hoc signs `build/Aaja.app` |
 | `build-dmg.sh` | Packages `build/Aaja.app` into compressed `build/Aaja.dmg` |
