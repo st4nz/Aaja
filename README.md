@@ -15,7 +15,7 @@ A tiny native macOS menu-bar Bikram Sambat calendar and live Nepal Time clock, w
 - **Clickable day details:** tithi, sunrise/sunset, Nepali + English festival names, holiday/weekend badge, and relative day offset (`Today`, `in 5 days`, `13 days ago`).
 - **Instant EN / ने toggle:** switches both the calendar popup and menu-bar title between Nepali and English.
 - **Auto-update check:** silently checks GitHub Releases once a day (and on demand via **Check for Updates…**) and opens the latest DMG when a newer version is available.
-- **Ultra-lightweight:** lazy-builds the calendar on open, frees all views on close, ticks seconds only while open, and sleeps until midnight when closed (`0.0%` idle CPU, `1` wakeup/day).
+- **Ultra-lightweight:** builds the calendar lazily on first open, reuses the built view while its visible state is unchanged (instant reopen), ticks seconds only while open, and sleeps until midnight when closed (`0.0%` idle CPU, `1` wakeup/day).
 
 ## Screenshots
 
@@ -76,36 +76,37 @@ open "build/Aaja.app"
 | `nepali.blood` | BS↔AD conversion (BS 2000–2099), Nepal Time helpers, Nepali/English formatting, tests |
 | `calendar_data.blood` | Offline BS 2083–2084 day data (tithi, sunrise/sunset, festivals, holidays) |
 | `appkit.blood` | Minimal AppKit FFI: `NSStatusItem`, `NSMenu`, `NSView`, `NSButton`, `NSTextField`, `CALayer` |
-| `calendar_bridge.c` | Tiny C/ObjC bridge for button actions, reusable timer, menu delegate, wake observer, login item, and async update check |
+| `calendar_bridge.c` | Tiny C/ObjC bridge for button actions, reusable timer, menu delegate, wake and memory-pressure observers, login item, and async update check |
 | `update.blood` | Semantic version comparison and GitHub `/releases/latest` parser |
 | `main.blood` | Menu-bar app, lazy calendar view, card details, EN/ने toggle, and NPT clock |
 | `build-app.sh` | Builds, icons, and ad-hoc signs `build/Aaja.app` |
 | `build-dmg.sh` | Packages `build/Aaja.app` into compressed `build/Aaja.dmg` |
 
-## Metrics (`v0.1.0`, Apple Silicon)
+## Metrics (`v0.1.3`, Apple Silicon)
 
 Measured on macOS 27.2.1 (`arm64`) with `du`, `footprint`, `leaks`, `ps`, and `blood test`.
 
 | Size | Value |
 |---|---|
-| `Aaja.dmg` (compressed installer) | **296 KB** (`302,523` B) |
-| `Aaja.app` bundle | **492 KB** |
-| `Contents/MacOS/aaja` binary | **316 KB** (`319,568` B) |
-| `Contents/Resources/Aaja.icns` | **168 KB** (`168,859` B) |
-| Source code (`*.blood` + `calendar_bridge.c`) | **2,454 lines** (5 files) |
+| `Aaja.dmg` (compressed installer) | **332 KB** (`340,154` B) |
+| `Aaja.app` bundle | **540 KB** |
+| `Contents/MacOS/aaja` binary | **345 KB** (`353,760` B) |
+| `Contents/Resources/Aaja.icns` | **181 KB** (`185,032` B) |
+| Source code (`*.blood` + `calendar_bridge.c`) | **3,398 lines** (6 files) |
 
 | Runtime & Memory | Value |
 |---|---|
 | Idle CPU (menu closed) | **0.0%** |
 | Background wakeups (menu closed) | **1 / day** (at `00:00:00.050` NPT) |
-| Memory footprint (fresh launch, menu closed) | **~13 MB** (6.1 MB live heap, 28,315 nodes) |
-| Memory footprint (after opening calendar, 11 min uptime) | **~31 MB** (10.3 MB live heap, 44,858 nodes; RSS ~29.6 MB) |
-| Peak footprint (menu open) | **~43.7 MB** |
-| CoreAnimation dirty memory | **368 KB** (9 regions) |
+| Memory footprint (fresh launch, menu closed) | **~13 MB** |
+| Memory footprint (menu open) | **~31 MB** (peak 32 MB) |
+| Memory footprint (after use, menu closed) | **~35 MB** (cached view; peak 38 MB) |
 | Memory leaks (`leaks`) | **0 leaks (0 bytes)** |
-| Unit tests (`blood test`) | **11 / 11 passed** |
+| Calendar view rebuild (month / selection change) | **~9 ms** |
+| Menu reopen, unchanged state (cached view) | **~0.7 µs** |
+| Unit tests (`blood test`) | **13 / 13 passed** |
 
-> Memory footprint grows after first menu open because macOS loads AppKit, CoreText, and Devanagari font/image caches into the process; `leaks` reports 0 leaked bytes. Calendar subviews are built lazily on `menuWillOpen:` and freed on `menuDidClose:`.
+> Memory footprint grows after first menu open because macOS loads AppKit, CoreText, and Devanagari font/image caches into the process; `leaks` reports 0 leaked bytes and repeated open/close cycles hold flat. Calendar subviews are built lazily on `menuWillOpen:`, cached on the app object, and rebuilt only when the visible state (month, selection, language, update flag) or the settings screen changes; the cached view is released again when macOS reports memory pressure. Fonts are cached on the app object too.
 
 ## Notes
 
