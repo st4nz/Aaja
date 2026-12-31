@@ -1031,6 +1031,40 @@ pub fn tick_cb(_ctx: Option<std.ffi.Ptr<u8>>) {
     }
 }
 
+/// Drop the cached calendar view when the system signals memory pressure (only while the menu is closed).
+@c_fn("nepali_date_memory_pressure_cb")
+pub fn memory_pressure_cb() {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        std.sys.Clock.Live,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        objc.with_autorelease_pool(|| {
+            if Bridge.is_menu_open() == 0i64 {
+                let app = AppKit.shared_application(AppKit.application_class())
+                defer objc.end_autoreleased(move app)
+                match Assoc.get_associated_view(app, std.ffi.cstr_static("nepali_date.cal_container")) {
+                    .Some(container) => {
+                        defer objc.end_autoreleased(move container)
+                        Bridge.clear_subviews(container)
+                    }
+                    .None => ()
+                }
+                Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.view_key"))
+                Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_label"))
+                Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_diff_label"))
+            }
+        })
+    }
+}
+
 /// Immediate refresh and timer re-arm when the Mac wakes from sleep.
 @c_fn("nepali_date_wake_cb")
 pub fn wake_cb() {
@@ -1405,6 +1439,7 @@ fn run_app() needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.A
         refresh(app, button)
         install_menu(app, item)
         Bridge.register_wake_observer()
+        Bridge.register_memory_pressure()
         Bridge.register_login_item()
         Bridge.schedule_startup_update_check()
         schedule_tick()

@@ -7,6 +7,7 @@
 
 extern void nepali_date_nav_cb(int64_t delta);
 extern void nepali_date_wake_cb(void);
+extern void nepali_date_memory_pressure_cb(void);
 extern void nepali_date_tick_cb(void *ctx);
 extern void nepali_date_menu_open_cb(void);
 extern void nepali_date_menu_close_cb(void);
@@ -16,6 +17,7 @@ extern void nepali_date_update_result_cb(const char *json, int64_t manual, int64
 
 static id g_nav_target = nil;
 static dispatch_source_t g_timer = NULL;
+static dispatch_source_t g_mem_source = NULL;
 static int64_t g_menu_open = 0;
 
 static int g_update_in_flight = 0;
@@ -391,6 +393,26 @@ void nepali_date_schedule_ns(int64_t delay_ns) {
 
 int64_t nepali_date_is_menu_open(void) {
     return g_menu_open;
+}
+
+static void nd_memory_pressure_fire(void *ctx) {
+    (void)ctx;
+    nepali_date_memory_pressure_cb();
+}
+
+static void nd_init_memory_pressure(void *ctx) {
+    (void)ctx;
+    g_mem_source = dispatch_source_create(DISPATCH_SOURCE_TYPE_MEMORYPRESSURE, 0,
+        DISPATCH_MEMORYPRESSURE_WARN | DISPATCH_MEMORYPRESSURE_CRITICAL, dispatch_get_main_queue());
+    if (g_mem_source != NULL) {
+        dispatch_source_set_event_handler_f(g_mem_source, nd_memory_pressure_fire);
+        dispatch_resume(g_mem_source);
+    }
+}
+
+void nepali_date_register_memory_pressure(void) {
+    static dispatch_once_t once;
+    dispatch_once_f(&once, NULL, nd_init_memory_pressure);
 }
 
 void nepali_date_set_menu_delegate(void *ns_menu) {

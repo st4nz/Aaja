@@ -175,6 +175,7 @@ pub extern service Bridge {
     fn nav_target() -> objc.Id<NsNavTarget> = "nepali_date_nav_target";
     fn clear_subviews(view: objc.Id<NsView>) = "nepali_date_clear_subviews";
     fn register_wake_observer() = "nepali_date_register_wake_observer";
+    fn register_memory_pressure() = "nepali_date_register_memory_pressure";
     fn register_login_item() = "nepali_date_register_login_item";
     fn schedule_ns(delay_ns: i64) = "nepali_date_schedule_ns";
     fn is_menu_open() -> i64 = "nepali_date_is_menu_open";
