@@ -10,9 +10,11 @@ const CAL_HEADER_GAP: f64 = 10.0
 const CAL_WEEKDAY_H: f64 = 18.0
 const CAL_WEEKDAY_GAP: f64 = 4.0
 const CAL_WIDTH: f64 = 322.0 // CAL_PAD_X * 2 + 7 * CAL_CELL_W
-const CAL_HEIGHT: f64 = 526.0 // Fixed height with card-based details + live NPT clock
+const CAL_HEIGHT: f64 = 556.0 // Fixed height with details, live NPT clock, and compact footer bar
 const DAY_TAG_BASE: i64 = 100i64
 const LANG_TOGGLE_TAG: i64 = 200i64
+const SETTINGS_OPEN_TAG: i64 = 300i64
+const SETTINGS_BACK_TAG: i64 = 301i64
 
 const TEXT_ALIGN_LEFT: i64 = 0i64
 const TEXT_ALIGN_CENTER: i64 = 1i64 // arm64 macOS (TARGET_ABI_USES_IOS_VALUES)
@@ -23,22 +25,27 @@ const FONT_WEIGHT_MEDIUM: f64 = 0.23
 const FONT_WEIGHT_SEMIBOLD: f64 = 0.3
 const FONT_WEIGHT_BOLD: f64 = 0.4
 
-/// Read whether English UI mode is active (false = Nepali default).
-fn is_english(app: objc.Id<NsApplication>) -> bool needs { AppKit, Assoc, objc.AutoreleasePool } {
-    match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.lang_en")) {
-        .Some(num) => {
-            defer objc.end_autoreleased(move num)
-            AppKit.number_i64_value(num) != 0i64
-        }
-        .None => false
-    }
+/// Read persisted English UI preference (false = Nepali default).
+fn is_english() -> bool needs { Bridge } {
+    Bridge.get_pref(std.ffi.cstr_static("aaja.lang_en")) != 0i64
 }
 
-/// "२०८३ पौष १५" (Nepali) or "2083 Poush 15" (English) for the current date in Nepal Time.
-fn status_title(en: bool) -> str needs { std.sys.Clock } {
+/// Read persisted compact menu-bar mode (false = full year, true = month & day only).
+fn is_compact_bar() -> bool needs { Bridge } {
+    Bridge.get_pref(std.ffi.cstr_static("aaja.compact_bar")) != 0i64
+}
+
+/// Format today's date in Nepal Time for the menu bar.
+fn status_title(en: bool, compact: bool) -> str needs { std.sys.Clock } {
     let npt = nepal_now()
     match from_date(npt.date) {
-        .Some(d) => if en { format_en(d) } else { format_ne(d) }
+        .Some(d) => {
+            if en {
+                if compact { format_en_compact(d) } else { format_en(d) }
+            } else {
+                if compact { format_ne_compact(d) } else { format_ne(d) }
+            }
+        }
         .None => "—"
     }
 }
@@ -102,10 +109,11 @@ fn step_ym(year: u16, month: u8, delta: i64) -> (u16, u8) {
 }
 
 /// Put the current Nepali date (Nepal Time) on the status item's button only when it changed.
-fn refresh(app: objc.Id<NsApplication>, button: objc.Id<NsStatusBarButton>) needs { std.sys.Clock, AppKit, Assoc, std.mem.Arena, objc.AutoreleasePool } {
+fn refresh(app: objc.Id<NsApplication>, button: objc.Id<NsStatusBarButton>) needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool } {
     let npt = nepal_now()
-    let en = is_english(app)
-    let title_key = std.time.days_from_civil(npt.date) * 2i64 + if en { 1i64 } else { 0i64 }
+    let en = is_english()
+    let compact = is_compact_bar()
+    let title_key = std.time.days_from_civil(npt.date) * 4i64 + (if en { 2i64 } else { 0i64 }) + (if compact { 1i64 } else { 0i64 })
     let unchanged = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.last_title_key")) {
         .Some(num) => {
             defer objc.end_autoreleased(move num)
@@ -116,7 +124,7 @@ fn refresh(app: objc.Id<NsApplication>, button: objc.Id<NsStatusBarButton>) need
     if unchanged {
         return
     }
-    let title: str = status_title(en)
+    let title: str = status_title(en, compact)
     let text: objc.Id<objc.NsString> = try { to_nsstring(title)? } catch { std.Malformed { .. } => return }
     defer objc.end_autoreleased(move text)
     AppKit.set_title(button, text)
@@ -375,7 +383,7 @@ fn build_calendar_view(app: objc.Id<NsApplication>, today: NepaliDate, selected:
     let hol_badge_bg = AppKit.color_with_rgba(color_cls, 1.0, 0.27, 0.23, 0.22)
     defer objc.end_autoreleased(move hol_badge_bg)
 
-    let en = is_english(app)
+    let en = is_english()
     let m_idx = (info.month - 1u8).to_u64()
     let title = if en {
         "${MONTHS_EN[m_idx]} ${info.year}"
@@ -641,7 +649,222 @@ fn build_calendar_view(app: objc.Id<NsApplication>, today: NepaliDate, selected:
         std.Malformed { .. } => ()
     }
 
+    // 5. Minimal footer bar: version / update indicator on left, Settings gear button on right
+    let foot_y = clk_y + clk_h + 7.0
+    let has_upd = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.has_update")) {
+        .Some(num) => {
+            defer objc.end_autoreleased(move num)
+            AppKit.number_i64_value(num) != 0i64
+        }
+        .None => false
+    }
+    if has_upd {
+        let upd_txt = if en { "Update available · tap gear" } else { "नयाँ अपडेट उपलब्ध छ" }
+        add_label(view_id, upd_txt, CAL_PAD_X + 2.0, foot_y + 5.0, content_w - 40.0, 14.0, total_h, TEXT_ALIGN_LEFT, micro_font, red_color)
+    } else {
+        add_label(view_id, "Aaja v${APP_VERSION}", CAL_PAD_X + 2.0, foot_y + 5.0, content_w - 40.0, 14.0, total_h, TEXT_ALIGN_LEFT, micro_font, secondary_color)
+    }
+
+    try {
+        let empty_ns = to_nsstring("")?
+        defer objc.end_autoreleased(move empty_ns)
+        let tip_ns = to_nsstring(if en { "Settings" } else { "सेटिङ्स" })?
+        defer objc.end_autoreleased(move tip_ns)
+        let gear_alloc = AppKit.alloc_button(AppKit.button_class())
+        let gear_frame = objc.CgRect.new(CAL_PAD_X + content_w - 28.0, total_h - foot_y - 24.0, 28.0, 24.0)
+        let gear_btn = objc.with_id(gear_alloc) { b => AppKit.init_button(b, move gear_frame) }
+        defer objc.end_autoreleased(move gear_btn)
+        AppKit.button_set_title(gear_btn, empty_ns)
+        AppKit.button_set_bordered(gear_btn, false)
+        Bridge.set_gear_icon(gear_btn)
+        AppKit.button_set_target(gear_btn, nav_target)
+        AppKit.button_set_action(gear_btn, nav_sel)
+        AppKit.button_set_tag(gear_btn, SETTINGS_OPEN_TAG)
+        AppKit.button_set_tooltip(gear_btn, tip_ns)
+        AppKit.add_button_subview(view_id, gear_btn)
+        objc.release(move gear_alloc)
+    } catch {
+        std.Malformed { .. } => ()
+    }
+
     view_alloc
+}
+
+/// Build the in-place Settings screen shown when the gear button is clicked.
+fn build_settings_view(app: objc.Id<NsApplication>) -> objc.Retained<NsView> needs { AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
+    let total_h = CAL_HEIGHT
+    let content_w = CAL_WIDTH - CAL_PAD_X * 2.0
+    let en = is_english()
+    let compact = is_compact_bar()
+    let has_upd = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.has_update")) {
+        .Some(num) => {
+            defer objc.end_autoreleased(move num)
+            AppKit.number_i64_value(num) != 0i64
+        }
+        .None => false
+    }
+
+    let view_alloc = AppKit.alloc_view(AppKit.view_class())
+    let view_frame = objc.CgRect.new(0.0, 0.0, CAL_WIDTH, total_h)
+    let view_id = objc.with_id(view_alloc) { v => AppKit.init_view(v, move view_frame) }
+    defer objc.end_autoreleased(move view_id)
+
+    let font_cls = AppKit.font_class()
+    let color_cls = AppKit.color_class()
+    let title_font = AppKit.system_font(font_cls, 16.0, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move title_font)
+    let heading_font = AppKit.system_font(font_cls, 12.5, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move heading_font)
+    let micro_font = AppKit.system_font(font_cls, 10.0, FONT_WEIGHT_REGULAR)
+    defer objc.end_autoreleased(move micro_font)
+    let section_font = AppKit.system_font(font_cls, 10.0, FONT_WEIGHT_SEMIBOLD)
+    defer objc.end_autoreleased(move section_font)
+    let btn_font = AppKit.system_font(font_cls, 11.5, FONT_WEIGHT_MEDIUM)
+    defer objc.end_autoreleased(move btn_font)
+
+    let label_color = AppKit.label_color(color_cls)
+    defer objc.end_autoreleased(move label_color)
+    let secondary_color = AppKit.secondary_label_color(color_cls)
+    defer objc.end_autoreleased(move secondary_color)
+    let red_color = AppKit.system_red_color(color_cls)
+    defer objc.end_autoreleased(move red_color)
+    let divider_color = AppKit.color_with_white(color_cls, 0.5, 0.25)
+    defer objc.end_autoreleased(move divider_color)
+    let card_bg = AppKit.color_with_rgba(color_cls, 0.5, 0.5, 0.55, 0.14)
+    defer objc.end_autoreleased(move card_bg)
+
+    let nav_target = Bridge.nav_target()
+    defer objc.end_autoreleased(move nav_target)
+    let nav_sel = objc.Runtime.sel_register(std.ffi.cstr_static("onNav:"))
+
+    // Header: ‹ Back + Settings
+    let back_txt = if en { "‹ Back" } else { "‹ फिर्ता" }
+    add_nav_button(view_id, back_txt, SETTINGS_BACK_TAG, CAL_PAD_X, CAL_PAD_TOP + 2.0, 68.0, 26.0, total_h, true, btn_font, nav_target, nav_sel)
+    let hdr_txt = if en { "Settings" } else { "सेटिङ्स" }
+    add_label(view_id, hdr_txt, CAL_PAD_X + 76.0, CAL_PAD_TOP + 5.0, content_w - 76.0, 22.0, total_h, TEXT_ALIGN_LEFT, title_font, label_color)
+    add_box(view_id, CAL_PAD_X, CAL_PAD_TOP + 38.0, content_w, 1.0, total_h, divider_color, 0.0)
+
+    // Section: Display (2 × 62px rows, r = 8.0 matching Calendar cards)
+    let disp_lbl = if en { "DISPLAY" } else { "प्रदर्शन" }
+    add_label(view_id, disp_lbl, CAL_PAD_X + 4.0, 66.0, content_w, 14.0, total_h, TEXT_ALIGN_LEFT, section_font, secondary_color)
+    add_box(view_id, CAL_PAD_X, 86.0, content_w, 124.0, total_h, card_bg, 8.0)
+
+    // Row 1: Compact Menu Bar with native NSSwitch (54×24, 12px right margin)
+    let cmp_title = if en { "Compact Menu Bar" } else { "छोटो मेनु बार" }
+    let cmp_hint = if en { "Show month & day only (e.g. Poush 16)" } else { "महिना र गते मात्र देखाउनुहोस् (पौष १६)" }
+    add_label(view_id, cmp_title, CAL_PAD_X + 12.0, 100.0, content_w - 86.0, 18.0, total_h, TEXT_ALIGN_LEFT, heading_font, label_color)
+    add_label(view_id, cmp_hint, CAL_PAD_X + 12.0, 119.0, content_w - 86.0, 16.0, total_h, TEXT_ALIGN_LEFT, micro_font, secondary_color)
+    let sw_y_ns = total_h - 105.0 - 24.0
+    Bridge.add_switch(view_id, CAL_PAD_X + content_w - 66.0, sw_y_ns, 54.0, 24.0, if compact { 1i64 } else { 0i64 })
+
+    add_box(view_id, CAL_PAD_X + 12.0, 148.0, content_w - 24.0, 1.0, total_h, divider_color, 0.0)
+
+    // Row 2: Language toggle (66×24, 12px right margin)
+    let lang_title = if en { "Language" } else { "भाषा" }
+    let lang_hint = if en { "Menu bar & calendar display language" } else { "मेनु बार र पात्रोको भाषा" }
+    let lang_btn_lbl = if en { "नेपाली" } else { "English" }
+    add_label(view_id, lang_title, CAL_PAD_X + 12.0, 162.0, content_w - 98.0, 18.0, total_h, TEXT_ALIGN_LEFT, heading_font, label_color)
+    add_label(view_id, lang_hint, CAL_PAD_X + 12.0, 181.0, content_w - 98.0, 16.0, total_h, TEXT_ALIGN_LEFT, micro_font, secondary_color)
+    add_nav_button(view_id, lang_btn_lbl, LANG_TOGGLE_TAG, CAL_PAD_X + content_w - 78.0, 167.0, 66.0, 24.0, total_h, true, btn_font, nav_target, nav_sel)
+
+    // Section: Updates (62px row, r = 8.0)
+    let upd_sec = if en { "UPDATES" } else { "अपडेट" }
+    add_label(view_id, upd_sec, CAL_PAD_X + 4.0, 230.0, content_w, 14.0, total_h, TEXT_ALIGN_LEFT, section_font, secondary_color)
+    add_box(view_id, CAL_PAD_X, 250.0, content_w, 62.0, total_h, card_bg, 8.0)
+    let upd_title = if has_upd {
+        if en { "Update Available" } else { "नयाँ अपडेट उपलब्ध" }
+    } else {
+        if en { "Check for Updates" } else { "अपडेट जाँच गर्नुहोस्" }
+    }
+    let upd_hint = if has_upd {
+        if en { "A newer version is ready on GitHub" } else { "GitHub मा नयाँ संस्करण उपलब्ध छ" }
+    } else {
+        "Aaja v${APP_VERSION}"
+    }
+    if has_upd {
+        add_label(view_id, upd_title, CAL_PAD_X + 12.0, 264.0, content_w - 98.0, 18.0, total_h, TEXT_ALIGN_LEFT, heading_font, red_color)
+    } else {
+        add_label(view_id, upd_title, CAL_PAD_X + 12.0, 264.0, content_w - 98.0, 18.0, total_h, TEXT_ALIGN_LEFT, heading_font, label_color)
+    }
+    add_label(view_id, upd_hint, CAL_PAD_X + 12.0, 283.0, content_w - 98.0, 16.0, total_h, TEXT_ALIGN_LEFT, micro_font, secondary_color)
+    try {
+        let chk_ns = to_nsstring(if en { "Check" } else { "जाँच" })?
+        defer objc.end_autoreleased(move chk_ns)
+        let chk_alloc = AppKit.alloc_button(AppKit.button_class())
+        let chk_frame = objc.CgRect.new(CAL_PAD_X + content_w - 78.0, total_h - 269.0 - 24.0, 66.0, 24.0)
+        let chk_btn = objc.with_id(chk_alloc) { b => AppKit.init_button(b, move chk_frame) }
+        defer objc.end_autoreleased(move chk_btn)
+        AppKit.button_set_title(chk_btn, chk_ns)
+        AppKit.button_set_bordered(chk_btn, true)
+        AppKit.button_set_font(chk_btn, btn_font)
+        Bridge.set_btn_update_target(chk_btn)
+        AppKit.add_button_subview(view_id, chk_btn)
+        objc.release(move chk_alloc)
+    } catch {
+        std.Malformed { .. } => ()
+    }
+
+    // Section: About (62px row, r = 8.0)
+    let abt_sec = if en { "ABOUT" } else { "बारेमा" }
+    add_label(view_id, abt_sec, CAL_PAD_X + 4.0, 332.0, content_w, 14.0, total_h, TEXT_ALIGN_LEFT, section_font, secondary_color)
+    add_box(view_id, CAL_PAD_X, 352.0, content_w, 62.0, total_h, card_bg, 8.0)
+    add_label(view_id, "Aaja v${APP_VERSION}", CAL_PAD_X + 12.0, 366.0, content_w - 24.0, 18.0, total_h, TEXT_ALIGN_LEFT, heading_font, label_color)
+    let abt_hint = if en { "Written in Blood · MIT · github.com/st4nz/Aaja" } else { "Blood मा निर्मित · MIT · github.com/st4nz/Aaja" }
+    add_label(view_id, abt_hint, CAL_PAD_X + 12.0, 385.0, content_w - 24.0, 16.0, total_h, TEXT_ALIGN_LEFT, micro_font, secondary_color)
+
+    // Bottom bar: info on left, Quit button on right
+    add_box(view_id, CAL_PAD_X, total_h - 50.0, content_w, 1.0, total_h, divider_color, 0.0)
+    add_label(view_id, "macOS 15+ · NPT (UTC+05:45)", CAL_PAD_X + 2.0, total_h - 33.0, content_w - 92.0, 16.0, total_h, TEXT_ALIGN_LEFT, micro_font, secondary_color)
+    try {
+        let q_ns = to_nsstring(if en { "Quit Aaja" } else { "बन्द गर्नुहोस्" })?
+        defer objc.end_autoreleased(move q_ns)
+        let q_alloc = AppKit.alloc_button(AppKit.button_class())
+        let q_frame = objc.CgRect.new(CAL_PAD_X + content_w - 86.0, 12.0, 86.0, 26.0)
+        let q_btn = objc.with_id(q_alloc) { b => AppKit.init_button(b, move q_frame) }
+        defer objc.end_autoreleased(move q_btn)
+        AppKit.button_set_title(q_btn, q_ns)
+        AppKit.button_set_bordered(q_btn, true)
+        AppKit.button_set_font(q_btn, btn_font)
+        Bridge.set_btn_quit_target(q_btn)
+        AppKit.add_button_subview(view_id, q_btn)
+        objc.release(move q_alloc)
+    } catch {
+        std.Malformed { .. } => ()
+    }
+
+    view_alloc
+}
+
+fn is_settings_open(app: objc.Id<NsApplication>) -> bool needs { AppKit, Assoc, objc.AutoreleasePool } {
+    match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.view_mode")) {
+        .Some(num) => {
+            defer objc.end_autoreleased(move num)
+            AppKit.number_i64_value(num) != 0i64
+        }
+        .None => false
+    }
+}
+
+fn set_view_mode(app: objc.Id<NsApplication>, mode: i64) needs { AppKit, Assoc, objc.AutoreleasePool } {
+    let m_num = AppKit.number_with_i64(AppKit.number_class(), mode)
+    defer objc.end_autoreleased(move m_num)
+    Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.view_mode"), m_num, 1u64)
+}
+
+fn render_settings_in_container(app: objc.Id<NsApplication>) needs { AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
+    set_view_mode(app, 1i64)
+    Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_label"))
+    Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_diff_label"))
+    match Assoc.get_associated_view(app, std.ffi.cstr_static("nepali_date.cal_container")) {
+        .Some(container) => {
+            defer objc.end_autoreleased(move container)
+            Bridge.clear_subviews(container)
+            let s_view = build_settings_view(app)
+            defer objc.release(move s_view)
+            objc.with_id(s_view) { sv => AppKit.add_subview(container, sv) }
+        }
+        .None => ()
+    }
 }
 
 fn render_month_in_container(app: objc.Id<NsApplication>, today: NepaliDate, selected: NepaliDate, year: u16, month: u8) needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
@@ -680,7 +903,7 @@ fn refresh_from_status_bar() needs { std.sys.Clock, AppKit, Assoc, Bridge, std.m
             defer objc.end_autoreleased(move button)
             refresh(app, button)
 
-            if Bridge.is_menu_open() == 0i64 {
+            if Bridge.is_menu_open() == 0i64 || is_settings_open(app) {
                 return
             }
 
@@ -811,6 +1034,7 @@ pub fn menu_open_cb() {
         objc.with_autorelease_pool(|| {
             let app = AppKit.shared_application(AppKit.application_class())
             defer objc.end_autoreleased(move app)
+            set_view_mode(app, 0i64)
             let npt = nepal_now()
             match from_date(npt.date) {
                 .Some(d) => {
@@ -898,11 +1122,28 @@ pub fn nav_cb(tag: i64) {
                 .None => (today.year, today.month)
             }
 
+            if tag == SETTINGS_OPEN_TAG {
+                render_settings_in_container(app)
+                return
+            }
+
+            if tag == SETTINGS_BACK_TAG {
+                set_view_mode(app, 0i64)
+                let sel_now = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.selected_ymd")) {
+                    .Some(num) => {
+                        defer objc.end_autoreleased(move num)
+                        let v = AppKit.number_i64_value(num)
+                        make_nepali_date((v / 10000i64).to_u16(), ((v / 100i64) % 100i64).to_u8(), (v % 100i64).to_u8()) ?? today
+                    }
+                    .None => today
+                }
+                render_month_in_container(app, today, sel_now, curr_y, curr_m)
+                return
+            }
+
             if tag == LANG_TOGGLE_TAG {
-                let next_en = if is_english(app) { 0i64 } else { 1i64 }
-                let lang_num = AppKit.number_with_i64(AppKit.number_class(), next_en)
-                defer objc.end_autoreleased(move lang_num)
-                Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.lang_en"), lang_num, 1u64)
+                let next_en = if is_english() { 0i64 } else { 1i64 }
+                Bridge.set_pref(std.ffi.cstr_static("aaja.lang_en"), next_en)
 
                 match Assoc.get_associated(app, std.ffi.cstr_static("nepali_date.status_item")) {
                     .Some(item) => {
@@ -912,6 +1153,11 @@ pub fn nav_cb(tag: i64) {
                         refresh(app, btn)
                     }
                     .None => ()
+                }
+
+                if is_settings_open(app) {
+                    render_settings_in_container(app)
+                    return
                 }
 
                 let sel_now = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.selected_ymd")) {
@@ -983,30 +1229,6 @@ fn install_menu(app: objc.Id<NsApplication>, item: objc.Id<NsStatusItem>) needs 
     AppKit.set_view(cal_item, cont_id)
     AppKit.add_item(menu, cal_item)
 
-    let separator = AppKit.separator_item(AppKit.menu_item_class())
-    defer objc.end_autoreleased(move separator)
-    AppKit.add_item(menu, separator)
-
-    try {
-        let upd_ns = to_nsstring("Check for Updates…")?
-        defer objc.end_autoreleased(move upd_ns)
-        let upd_alloc = AppKit.alloc_menu_item(AppKit.menu_item_class())
-        defer objc.release(move upd_alloc)
-        let upd_item = objc.with_id(upd_alloc) { mi => AppKit.init_menu_item(mi, upd_ns, quit_sel, empty_ns) }
-        defer objc.end_autoreleased(move upd_item)
-        Bridge.set_update_target(upd_item)
-        AppKit.add_item(menu, upd_item)
-        Assoc.set_associated_item(app, std.ffi.cstr_static("nepali_date.update_item"), upd_item, 1u64)
-    } catch {
-        std.Malformed { .. } => ()
-    }
-
-    let quit_alloc = AppKit.alloc_menu_item(AppKit.menu_item_class())
-    defer objc.release(move quit_alloc)
-    let quit_item = objc.with_id(quit_alloc) { mi => AppKit.init_menu_item(mi, quit_ns, quit_sel, empty_ns) }
-    defer objc.end_autoreleased(move quit_item)
-    AppKit.add_item(menu, quit_item)
-
     AppKit.set_menu(item, menu)
 
     let day_num = AppKit.number_with_i64(AppKit.number_class(), std.time.days_from_civil(npt.date))
@@ -1024,6 +1246,46 @@ fn show_update_alert(title: str, body: str, primary: str, secondary: str, open_u
         Bridge.show_alert(t, b, p, s, u)
     } catch {
         std.Malformed { .. } => ()
+    }
+}
+
+/// Toggle compact menu-bar date ("पौष १६" vs "२०८३ पौष १६") and persist it.
+@c_fn("nepali_date_toggle_compact_cb")
+pub fn toggle_compact_cb() {
+    provide {
+        AppKit,
+        Assoc,
+        Bridge,
+        std.sys.Clock.Live,
+        objc.Runtime,
+        objc.TryRuntime,
+        objc.ArcRuntime,
+        objc.DarwinArc,
+        objc.DarwinAutoreleasePool,
+        std.mem.Arena,
+    } {
+        objc.with_autorelease_pool(|| {
+            let next_val = if is_compact_bar() { 0i64 } else { 1i64 }
+            Bridge.set_pref(std.ffi.cstr_static("aaja.compact_bar"), next_val)
+            let app = AppKit.shared_application(AppKit.application_class())
+            defer objc.end_autoreleased(move app)
+            match Assoc.get_associated_item(app, std.ffi.cstr_static("nepali_date.compact_item")) {
+                .Some(cmp_item) => {
+                    defer objc.end_autoreleased(move cmp_item)
+                    AppKit.set_item_state(cmp_item, next_val)
+                }
+                .None => ()
+            }
+            match Assoc.get_associated(app, std.ffi.cstr_static("nepali_date.status_item")) {
+                .Some(item) => {
+                    defer objc.end_autoreleased(move item)
+                    let btn = AppKit.status_button(item)
+                    defer objc.end_autoreleased(move btn)
+                    refresh(app, btn)
+                }
+                .None => ()
+            }
+        })
     }
 }
 
@@ -1064,18 +1326,11 @@ pub fn update_result_cb(json: std.ffi.CStr, manual: i64, ok: i64) {
                     if is_newer_version(info.tag, APP_VERSION) {
                         let app = AppKit.shared_application(AppKit.application_class())
                         defer objc.end_autoreleased(move app)
-                        match Assoc.get_associated_item(app, std.ffi.cstr_static("nepali_date.update_item")) {
-                            .Some(upd_item) => {
-                                defer objc.end_autoreleased(move upd_item)
-                                try {
-                                    let lbl = to_nsstring("Update Available: ${info.tag}…")?
-                                    defer objc.end_autoreleased(move lbl)
-                                    AppKit.set_item_title(upd_item, lbl)
-                                } catch {
-                                    std.Malformed { .. } => ()
-                                }
-                            }
-                            .None => ()
+                        let flag_num = AppKit.number_with_i64(AppKit.number_class(), 1i64)
+                        defer objc.end_autoreleased(move flag_num)
+                        Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.has_update"), flag_num, 1u64)
+                        if Bridge.is_menu_open() != 0i64 && is_settings_open(app) {
+                            render_settings_in_container(app)
                         }
                         if manual != 0i64 {
                             show_update_alert(

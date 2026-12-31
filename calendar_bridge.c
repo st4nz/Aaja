@@ -11,6 +11,7 @@ extern void nepali_date_tick_cb(void *ctx);
 extern void nepali_date_menu_open_cb(void);
 extern void nepali_date_menu_close_cb(void);
 extern void nepali_date_check_update_cb(void);
+extern void nepali_date_toggle_compact_cb(void);
 extern void nepali_date_update_result_cb(const char *json, int64_t manual, int64_t ok);
 
 static id g_nav_target = nil;
@@ -41,6 +42,13 @@ static void nd_on_check_update(id self, SEL _cmd, id sender) {
     (void)_cmd;
     (void)sender;
     nepali_date_check_update_cb();
+}
+
+static void nd_on_toggle_compact(id self, SEL _cmd, id sender) {
+    (void)self;
+    (void)_cmd;
+    (void)sender;
+    nepali_date_toggle_compact_cb();
 }
 
 static void nd_menu_will_open(id self, SEL _cmd, id menu) {
@@ -117,6 +125,7 @@ static void nd_init_nav_target(void *ctx) {
         class_addMethod(cls, sel_registerName("onNav:"), (IMP)nd_on_nav, "v@:@");
         class_addMethod(cls, sel_registerName("onWake:"), (IMP)nd_on_wake, "v@:@");
         class_addMethod(cls, sel_registerName("onCheckUpdate:"), (IMP)nd_on_check_update, "v@:@");
+        class_addMethod(cls, sel_registerName("onToggleCompact:"), (IMP)nd_on_toggle_compact, "v@:@");
         class_addMethod(cls, sel_registerName("menuWillOpen:"), (IMP)nd_menu_will_open, "v@:@");
         class_addMethod(cls, sel_registerName("menuDidClose:"), (IMP)nd_menu_did_close, "v@:@");
         class_addMethod(cls, sel_registerName("URLSession:dataTask:didReceiveData:"), (IMP)nd_url_did_receive_data, "v@:@@@");
@@ -220,6 +229,105 @@ void nepali_date_set_update_target(void *ns_menu_item) {
     if (!target) return;
     ((void(*)(id, SEL, id))objc_msgSend)((id)ns_menu_item, sel_registerName("setTarget:"), target);
     ((void(*)(id, SEL, SEL))objc_msgSend)((id)ns_menu_item, sel_registerName("setAction:"), sel_registerName("onCheckUpdate:"));
+}
+
+void nepali_date_set_compact_target(void *ns_menu_item) {
+    if (!ns_menu_item) return;
+    id target = (id)nepali_date_nav_target();
+    if (!target) return;
+    ((void(*)(id, SEL, id))objc_msgSend)((id)ns_menu_item, sel_registerName("setTarget:"), target);
+    ((void(*)(id, SEL, SEL))objc_msgSend)((id)ns_menu_item, sel_registerName("setAction:"), sel_registerName("onToggleCompact:"));
+}
+
+void nepali_date_style_settings_item(void *ns_menu_item, void *ns_submenu) {
+    if (!ns_menu_item) return;
+    id item = (id)ns_menu_item;
+    Class img_cls = objc_getClass("NSImage");
+    if (img_cls != Nil) {
+        id sym = ((id(*)(Class, SEL, id, id))objc_msgSend)(
+            img_cls, sel_registerName("imageWithSystemSymbolName:accessibilityDescription:"),
+            nd_nsstr("gearshape"), nd_nsstr("Settings"));
+        if (sym) {
+            ((void(*)(id, SEL, id))objc_msgSend)(item, sel_registerName("setImage:"), sym);
+        }
+    }
+    if (ns_submenu) {
+        ((void(*)(id, SEL, id))objc_msgSend)(item, sel_registerName("setSubmenu:"), (id)ns_submenu);
+    }
+}
+
+void nepali_date_set_item_hint(void *ns_menu_item, const char *subtitle, const char *tooltip) {
+    if (!ns_menu_item) return;
+    id item = (id)ns_menu_item;
+    if (subtitle && subtitle[0] != '\0') {
+        ((void(*)(id, SEL, id))objc_msgSend)(item, sel_registerName("setSubtitle:"), nd_nsstr(subtitle));
+    }
+    if (tooltip && tooltip[0] != '\0') {
+        ((void(*)(id, SEL, id))objc_msgSend)(item, sel_registerName("setToolTip:"), nd_nsstr(tooltip));
+    }
+}
+
+void nepali_date_set_gear_icon(void *ns_button) {
+    if (!ns_button) return;
+    Class img_cls = objc_getClass("NSImage");
+    if (img_cls == Nil) return;
+    id sym = ((id(*)(Class, SEL, id, id))objc_msgSend)(
+        img_cls, sel_registerName("imageWithSystemSymbolName:accessibilityDescription:"),
+        nd_nsstr("gearshape"), nd_nsstr("Settings"));
+    if (sym) {
+        ((void(*)(id, SEL, id))objc_msgSend)((id)ns_button, sel_registerName("setImage:"), sym);
+    }
+}
+
+void nepali_date_set_btn_update_target(void *ns_button) {
+    if (!ns_button) return;
+    id target = (id)nepali_date_nav_target();
+    if (!target) return;
+    ((void(*)(id, SEL, id))objc_msgSend)((id)ns_button, sel_registerName("setTarget:"), target);
+    ((void(*)(id, SEL, SEL))objc_msgSend)((id)ns_button, sel_registerName("setAction:"), sel_registerName("onCheckUpdate:"));
+}
+
+void nepali_date_set_btn_quit_target(void *ns_button) {
+    if (!ns_button) return;
+    Class app_cls = objc_getClass("NSApplication");
+    id app = ((id(*)(Class, SEL))objc_msgSend)(app_cls, sel_registerName("sharedApplication"));
+    if (!app) return;
+    ((void(*)(id, SEL, id))objc_msgSend)((id)ns_button, sel_registerName("setTarget:"), app);
+    ((void(*)(id, SEL, SEL))objc_msgSend)((id)ns_button, sel_registerName("setAction:"), sel_registerName("terminate:"));
+}
+
+struct NdRect { double x, y, w, h; };
+
+void nepali_date_add_switch(void *parent_view, double x, double y, double w, double h, int64_t is_on) {
+    if (!parent_view) return;
+    Class sw_cls = objc_getClass("NSSwitch");
+    id target = (id)nepali_date_nav_target();
+    if (sw_cls == Nil || !target) return;
+    id sw = ((id(*)(Class, SEL))objc_msgSend)(sw_cls, sel_registerName("alloc"));
+    struct NdRect frame = { x, y, w, h };
+    sw = ((id(*)(id, SEL, struct NdRect))objc_msgSend)(sw, sel_registerName("initWithFrame:"), frame);
+    if (!sw) return;
+    ((void(*)(id, SEL, int64_t))objc_msgSend)(sw, sel_registerName("setState:"), is_on ? 1 : 0);
+    ((void(*)(id, SEL, id))objc_msgSend)(sw, sel_registerName("setTarget:"), target);
+    ((void(*)(id, SEL, SEL))objc_msgSend)(sw, sel_registerName("setAction:"), sel_registerName("onToggleCompact:"));
+    ((void(*)(id, SEL, id))objc_msgSend)((id)parent_view, sel_registerName("addSubview:"), sw);
+    ((void(*)(id, SEL))objc_msgSend)(sw, sel_registerName("release"));
+}
+
+int64_t nepali_date_get_pref(const char *key) {
+    if (!key) return 0;
+    Class defs_cls = objc_getClass("NSUserDefaults");
+    id defs = ((id(*)(Class, SEL))objc_msgSend)(defs_cls, sel_registerName("standardUserDefaults"));
+    if (!defs) return 0;
+    return ((int64_t(*)(id, SEL, id))objc_msgSend)(defs, sel_registerName("integerForKey:"), nd_nsstr(key));
+}
+
+void nepali_date_set_pref(const char *key, int64_t value) {
+    if (!key) return;
+    Class defs_cls = objc_getClass("NSUserDefaults");
+    id defs = ((id(*)(Class, SEL))objc_msgSend)(defs_cls, sel_registerName("standardUserDefaults"));
+    if (!defs) return;
+    ((void(*)(id, SEL, int64_t, id))objc_msgSend)(defs, sel_registerName("setInteger:forKey:"), value, nd_nsstr(key));
 }
 
 void nepali_date_show_alert(const char *title, const char *body, const char *primary, const char *secondary, const char *open_url) {

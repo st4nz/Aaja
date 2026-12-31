@@ -60,6 +60,8 @@ pub extern service AppKit {
     fn separator_item(cls: objc.ObjcClass) -> objc.Id<NsMenuItem>;
     @objc("setEnabled:")
     fn set_enabled(item: objc.Id<NsMenuItem>, enabled: bool);
+    @objc("setState:")
+    fn set_item_state(item: objc.Id<NsMenuItem>, state: i64);
     @objc("setTitle:")
     fn set_item_title(item: objc.Id<NsMenuItem>, title: objc.Id<objc.NsString>);
     @objc("setView:")
@@ -181,6 +183,15 @@ pub extern service Bridge {
     fn check_update(manual: i64) = "nepali_date_check_update";
     fn schedule_startup_update_check() = "nepali_date_schedule_startup_update_check";
     fn set_update_target(item: objc.Id<NsMenuItem>) = "nepali_date_set_update_target";
+    fn set_compact_target(item: objc.Id<NsMenuItem>) = "nepali_date_set_compact_target";
+    fn style_settings_item(item: objc.Id<NsMenuItem>, submenu: objc.Id<NsMenu>) = "nepali_date_style_settings_item";
+    fn set_item_hint(item: objc.Id<NsMenuItem>, subtitle: std.ffi.CStr, tooltip: std.ffi.CStr) = "nepali_date_set_item_hint";
+    fn set_gear_icon(btn: objc.Id<NsButton>) = "nepali_date_set_gear_icon";
+    fn set_btn_update_target(btn: objc.Id<NsButton>) = "nepali_date_set_btn_update_target";
+    fn set_btn_quit_target(btn: objc.Id<NsButton>) = "nepali_date_set_btn_quit_target";
+    fn add_switch(parent: objc.Id<NsView>, x: f64, y: f64, w: f64, h: f64, is_on: i64) = "nepali_date_add_switch";
+    fn get_pref(key: std.ffi.CStr) -> i64 = "nepali_date_get_pref";
+    fn set_pref(key: std.ffi.CStr, value: i64) = "nepali_date_set_pref";
     fn show_alert(title: std.ffi.CStr, body: std.ffi.CStr, primary: std.ffi.CStr, secondary: std.ffi.CStr, open_url: std.ffi.CStr) = "nepali_date_show_alert";
 }
 
