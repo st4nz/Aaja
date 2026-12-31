@@ -207,4 +207,6 @@ pub extern service Assoc {
     fn get_associated_text(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsTextField>> = "objc_getAssociatedObject";
     fn set_associated_item(app: objc.Id<NsApplication>, key: std.ffi.CStr, value: objc.Id<NsMenuItem>, policy: u64) = "objc_setAssociatedObject";
     fn get_associated_item(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsMenuItem>> = "objc_getAssociatedObject";
+    fn set_associated_font(app: objc.Id<NsApplication>, key: std.ffi.CStr, value: objc.Id<NsFont>, policy: u64) = "objc_setAssociatedObject";
+    fn get_associated_font(app: objc.Id<NsApplication>, key: std.ffi.CStr) -> Option<objc.Id<NsFont>> = "objc_getAssociatedObject";
 }

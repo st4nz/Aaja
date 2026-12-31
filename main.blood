@@ -71,6 +71,41 @@ fn to_nsstring(text: str) -> objc.Id<objc.NsString> needs { AppKit, std.mem.Aren
     AppKit.string_with_utf8(AppKit.string_class(), std.ffi.CStr.from_str(text)?)
 }
 
+/// Return a shared NSFont cached on the app object instead of creating a new one per rebuild.
+fn cached_font(app: objc.Id<NsApplication>, key: std.ffi.CStr, size: f64, weight: f64, mono: bool) -> objc.Id<NsFont> needs { AppKit, Assoc } {
+    match Assoc.get_associated_font(app, key) {
+        .Some(f) => f
+        .None => {
+            let f = if mono {
+                AppKit.mono_digit_font(AppKit.font_class(), size, weight)
+            } else {
+                AppKit.system_font(AppKit.font_class(), size, weight)
+            }
+            Assoc.set_associated_font(app, key, f, 1u64)
+            f
+        }
+    }
+}
+
+fn has_update(app: objc.Id<NsApplication>) -> bool needs { AppKit, Assoc, objc.AutoreleasePool } {
+    match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.has_update")) {
+        .Some(num) => {
+            defer objc.end_autoreleased(move num)
+            AppKit.number_i64_value(num) != 0i64
+        }
+        .None => false
+    }
+}
+
+/// Everything the built month view depends on, packed into one comparable number.
+fn calendar_view_key(en: bool, has_upd: bool, cy: u16, cm: u8, today: NepaliDate, selected: NepaliDate) -> i64 {
+    let h = pack_ym(cy, cm)
+    let h1 = (h * 31i64 + pack_ymd(today.year, today.month, today.day)) & 0x7FFFFFFFFFi64
+    let h2 = (h1 * 31i64 + pack_ymd(selected.year, selected.month, selected.day)) & 0x7FFFFFFFFFi64
+    let flags = (if en { 1i64 } else { 0i64 }) + (if has_upd { 2i64 } else { 0i64 })
+    (h2 * 31i64 + flags) & 0x7FFFFFFFFFi64
+}
+
 fn pack_ym(year: u16, month: u8) -> i64 {
     year.to_i64() * 100i64 + month.to_i64()
 }
@@ -328,41 +363,40 @@ fn build_calendar_view(app: objc.Id<NsApplication>, today: NepaliDate, selected:
     let view_id = objc.with_id(view_alloc) { v => AppKit.init_view(v, move view_frame) }
     defer objc.end_autoreleased(move view_id)
 
-    let font_cls = AppKit.font_class()
-    let color_cls = AppKit.color_class()
-
-    let title_font = AppKit.system_font(font_cls, 16.0, FONT_WEIGHT_SEMIBOLD)
+    let title_font = cached_font(app, std.ffi.cstr_static("aaja.f.title"), 16.0, FONT_WEIGHT_SEMIBOLD, false)
     defer objc.end_autoreleased(move title_font)
-    let subtitle_font = AppKit.system_font(font_cls, 11.0, FONT_WEIGHT_REGULAR)
+    let subtitle_font = cached_font(app, std.ffi.cstr_static("aaja.f.subtitle"), 11.0, FONT_WEIGHT_REGULAR, false)
     defer objc.end_autoreleased(move subtitle_font)
-    let nav_font = AppKit.system_font(font_cls, 12.0, FONT_WEIGHT_MEDIUM)
+    let nav_font = cached_font(app, std.ffi.cstr_static("aaja.f.nav"), 12.0, FONT_WEIGHT_MEDIUM, false)
     defer objc.end_autoreleased(move nav_font)
-    let weekday_font = AppKit.system_font(font_cls, 10.5, FONT_WEIGHT_MEDIUM)
+    let weekday_font = cached_font(app, std.ffi.cstr_static("aaja.f.weekday"), 10.5, FONT_WEIGHT_MEDIUM, false)
     defer objc.end_autoreleased(move weekday_font)
-    let day_font = AppKit.system_font(font_cls, 13.5, FONT_WEIGHT_MEDIUM)
+    let day_font = cached_font(app, std.ffi.cstr_static("aaja.f.day"), 13.5, FONT_WEIGHT_MEDIUM, false)
     defer objc.end_autoreleased(move day_font)
-    let today_day_font = AppKit.system_font(font_cls, 13.5, FONT_WEIGHT_BOLD)
+    let today_day_font = cached_font(app, std.ffi.cstr_static("aaja.f.today_day"), 13.5, FONT_WEIGHT_BOLD, false)
     defer objc.end_autoreleased(move today_day_font)
-    let ad_font = AppKit.system_font(font_cls, 8.5, FONT_WEIGHT_REGULAR)
+    let ad_font = cached_font(app, std.ffi.cstr_static("aaja.f.ad"), 8.5, FONT_WEIGHT_REGULAR, false)
     defer objc.end_autoreleased(move ad_font)
-    let today_ad_font = AppKit.system_font(font_cls, 8.5, FONT_WEIGHT_MEDIUM)
+    let today_ad_font = cached_font(app, std.ffi.cstr_static("aaja.f.today_ad"), 8.5, FONT_WEIGHT_MEDIUM, false)
     defer objc.end_autoreleased(move today_ad_font)
-    let note_font = AppKit.system_font(font_cls, 11.0, FONT_WEIGHT_REGULAR)
+    let note_font = cached_font(app, std.ffi.cstr_static("aaja.f.note"), 11.0, FONT_WEIGHT_REGULAR, false)
     defer objc.end_autoreleased(move note_font)
-    let detail_title_font = AppKit.system_font(font_cls, 14.5, FONT_WEIGHT_SEMIBOLD)
+    let detail_title_font = cached_font(app, std.ffi.cstr_static("aaja.f.detail_title"), 14.5, FONT_WEIGHT_SEMIBOLD, false)
     defer objc.end_autoreleased(move detail_title_font)
-    let micro_font = AppKit.system_font(font_cls, 9.5, FONT_WEIGHT_MEDIUM)
+    let micro_font = cached_font(app, std.ffi.cstr_static("aaja.f.micro"), 9.5, FONT_WEIGHT_MEDIUM, false)
     defer objc.end_autoreleased(move micro_font)
-    let chip_val_font = AppKit.system_font(font_cls, 12.0, FONT_WEIGHT_SEMIBOLD)
+    let chip_val_font = cached_font(app, std.ffi.cstr_static("aaja.f.chip_val"), 12.0, FONT_WEIGHT_SEMIBOLD, false)
     defer objc.end_autoreleased(move chip_val_font)
-    let chip_mono_font = AppKit.mono_digit_font(font_cls, 11.5, FONT_WEIGHT_SEMIBOLD)
+    let chip_mono_font = cached_font(app, std.ffi.cstr_static("aaja.f.chip_mono"), 11.5, FONT_WEIGHT_SEMIBOLD, true)
     defer objc.end_autoreleased(move chip_mono_font)
-    let clock_font = AppKit.mono_digit_font(font_cls, 16.0, FONT_WEIGHT_SEMIBOLD)
+    let clock_font = cached_font(app, std.ffi.cstr_static("aaja.f.clock"), 16.0, FONT_WEIGHT_SEMIBOLD, true)
     defer objc.end_autoreleased(move clock_font)
-    let event_np_font = AppKit.system_font(font_cls, 11.5, FONT_WEIGHT_SEMIBOLD)
+    let event_np_font = cached_font(app, std.ffi.cstr_static("aaja.f.event_np"), 11.5, FONT_WEIGHT_SEMIBOLD, false)
     defer objc.end_autoreleased(move event_np_font)
-    let event_en_font = AppKit.system_font(font_cls, 10.0, FONT_WEIGHT_REGULAR)
+    let event_en_font = cached_font(app, std.ffi.cstr_static("aaja.f.event_en"), 10.0, FONT_WEIGHT_REGULAR, false)
     defer objc.end_autoreleased(move event_en_font)
+
+    let color_cls = AppKit.color_class()
 
     let label_color = AppKit.label_color(color_cls)
     defer objc.end_autoreleased(move label_color)
@@ -651,13 +685,7 @@ fn build_calendar_view(app: objc.Id<NsApplication>, today: NepaliDate, selected:
 
     // 5. Minimal footer bar: version / update indicator on left, Settings gear button on right
     let foot_y = clk_y + clk_h + 7.0
-    let has_upd = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.has_update")) {
-        .Some(num) => {
-            defer objc.end_autoreleased(move num)
-            AppKit.number_i64_value(num) != 0i64
-        }
-        .None => false
-    }
+    let has_upd = has_update(app)
     if has_upd {
         let upd_txt = if en { "Update available · tap gear" } else { "नयाँ अपडेट उपलब्ध छ" }
         add_label(view_id, upd_txt, CAL_PAD_X + 2.0, foot_y + 5.0, content_w - 40.0, 14.0, total_h, TEXT_ALIGN_LEFT, micro_font, red_color)
@@ -696,13 +724,7 @@ fn build_settings_view(app: objc.Id<NsApplication>) -> objc.Retained<NsView> nee
     let content_w = CAL_WIDTH - CAL_PAD_X * 2.0
     let en = is_english()
     let compact = is_compact_bar()
-    let has_upd = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.has_update")) {
-        .Some(num) => {
-            defer objc.end_autoreleased(move num)
-            AppKit.number_i64_value(num) != 0i64
-        }
-        .None => false
-    }
+    let has_upd = has_update(app)
 
     let view_alloc = AppKit.alloc_view(AppKit.view_class())
     let view_frame = objc.CgRect.new(0.0, 0.0, CAL_WIDTH, total_h)
@@ -853,6 +875,7 @@ fn set_view_mode(app: objc.Id<NsApplication>, mode: i64) needs { AppKit, Assoc, 
 
 fn render_settings_in_container(app: objc.Id<NsApplication>) needs { AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
     set_view_mode(app, 1i64)
+    Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.view_key"))
     Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_label"))
     Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_diff_label"))
     match Assoc.get_associated_view(app, std.ffi.cstr_static("nepali_date.cal_container")) {
@@ -869,6 +892,17 @@ fn render_settings_in_container(app: objc.Id<NsApplication>) needs { AppKit, Ass
 
 fn render_month_in_container(app: objc.Id<NsApplication>, today: NepaliDate, selected: NepaliDate, year: u16, month: u8) needs { std.sys.Clock, AppKit, Assoc, Bridge, std.mem.Arena, objc.AutoreleasePool, objc.Runtime, objc.ObjcArc } {
     let (cy, cm) = clamp_ym(year, month)
+    let key = calendar_view_key(is_english(), has_update(app), cy, cm, today, selected)
+    let current = match Assoc.get_associated_num(app, std.ffi.cstr_static("nepali_date.view_key")) {
+        .Some(num) => {
+            defer objc.end_autoreleased(move num)
+            AppKit.number_i64_value(num)
+        }
+        .None => -1i64
+    }
+    if current == key {
+        return
+    }
     match Assoc.get_associated_view(app, std.ffi.cstr_static("nepali_date.cal_container")) {
         .Some(container) => {
             defer objc.end_autoreleased(move container)
@@ -878,6 +912,9 @@ fn render_month_in_container(app: objc.Id<NsApplication>, today: NepaliDate, sel
                     let cal_view = build_calendar_view(app, today, selected, info)
                     defer objc.release(move cal_view)
                     objc.with_id(cal_view) { cv => AppKit.add_subview(container, cv) }
+                    let key_num = AppKit.number_with_i64(AppKit.number_class(), key)
+                    defer objc.end_autoreleased(move key_num)
+                    Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.view_key"), key_num, 1u64)
                     let ym_num = AppKit.number_with_i64(AppKit.number_class(), pack_ym(cy, cm))
                     defer objc.end_autoreleased(move ym_num)
                     Assoc.set_associated_num(app, std.ffi.cstr_static("nepali_date.view_ym"), ym_num, 1u64)
@@ -1052,7 +1089,7 @@ pub fn menu_open_cb() {
     }
 }
 
-/// Free all calendar subviews & clock refs when the menu closes, and sleep until midnight NPT.
+/// Keep the built calendar view for reuse (see render_month_in_container), and sleep until midnight NPT.
 @c_fn("nepali_date_menu_close_cb")
 pub fn menu_close_cb() {
     provide {
@@ -1068,17 +1105,6 @@ pub fn menu_close_cb() {
         std.mem.Arena,
     } {
         objc.with_autorelease_pool(|| {
-            let app = AppKit.shared_application(AppKit.application_class())
-            defer objc.end_autoreleased(move app)
-            Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_label"))
-            Bridge.clear_assoc(app, std.ffi.cstr_static("nepali_date.clock_diff_label"))
-            match Assoc.get_associated_view(app, std.ffi.cstr_static("nepali_date.cal_container")) {
-                .Some(container) => {
-                    defer objc.end_autoreleased(move container)
-                    Bridge.clear_subviews(container)
-                }
-                .None => ()
-            }
             schedule_tick()
         })
     }
