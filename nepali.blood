@@ -408,6 +408,11 @@ pub fn format_ne(d: NepaliDate) -> str {
     "${number_ne(d.year.to_u64())} ${MONTHS_NE[(d.month - 1u8).to_u64()]} ${number_ne(d.day.to_u64())}"
 }
 
+/// "पौष १५"
+pub fn format_ne_compact(d: NepaliDate) -> str {
+    "${MONTHS_NE[(d.month - 1u8).to_u64()]} ${number_ne(d.day.to_u64())}"
+}
+
 /// "बुधबार, १५ पौष २०८३"
 pub fn format_ne_long(d: NepaliDate) -> str {
     "${WEEKDAYS_NE[d.weekday.to_u64()]}, ${number_ne(d.day.to_u64())} ${MONTHS_NE[(d.month - 1u8).to_u64()]} ${number_ne(d.year.to_u64())}"
@@ -418,6 +423,15 @@ pub fn format_en(d: NepaliDate) -> str {
     let out: str = ""
     std.text.push_u64(mut out, d.year.to_u64())
     out.push(" ")
+    out.push(MONTHS_EN[(d.month - 1u8).to_u64()])
+    out.push(" ")
+    std.text.push_u64(mut out, d.day.to_u64())
+    out
+}
+
+/// "Poush 15"
+pub fn format_en_compact(d: NepaliDate) -> str {
+    let out: str = ""
     out.push(MONTHS_EN[(d.month - 1u8).to_u64()])
     out.push(" ")
     std.text.push_u64(mut out, d.day.to_u64())
@@ -530,8 +544,10 @@ test "each BS year has 365 or 366 days" {
 test "formats Nepali and English" {
     let d = NepaliDate { year: 2083u16, month: 9u8, day: 15u8, weekday: 3u8 }
     assert format_ne(d) == "२०८३ पौष १५"
+    assert format_ne_compact(d) == "पौष १५"
     assert format_ne_long(d) == "बुधबार, १५ पौष २०८३"
     assert format_en(d) == "2083 Poush 15"
+    assert format_en_compact(d) == "Poush 15"
     assert format_en_long(d) == "Wednesday, 15 Poush 2083"
     assert format_iso(d) == "2083-09-15"
 }
