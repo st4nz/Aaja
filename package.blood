@@ -1,6 +1,6 @@
 Package {
     name: "nepali_date"
-    version: "0.1.2"
+    version: "0.1.3"
     entry: "nepali_date.main"
     deps: [Dep { name: "objc", source: .Blood, allow_ffi: true }]
     ffi: Ffi {
