@@ -186,7 +186,7 @@ void nepali_date_check_update(int64_t manual) {
         nd_nsstr("application/vnd.github+json"), nd_nsstr("Accept"));
     ((void(*)(id, SEL, id, id))objc_msgSend)(
         req, sel_registerName("setValue:forHTTPHeaderField:"),
-        nd_nsstr("Aaja/0.1.3"), nd_nsstr("User-Agent"));
+        nd_nsstr("Aaja/0.1.4"), nd_nsstr("User-Agent"));
 
     Class cfg_cls = objc_getClass("NSURLSessionConfiguration");
     id cfg = ((id(*)(Class, SEL))objc_msgSend)(cfg_cls, sel_registerName("ephemeralSessionConfiguration"));

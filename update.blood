@@ -1,7 +1,7 @@
 /// Semantic version comparison and GitHub latest-release JSON parsing.
 namespace nepali_date
 
-pub const APP_VERSION: str = "0.1.3"
+pub const APP_VERSION: str = "0.1.4"
 
 @derive(Eq, Show)
 pub struct ReleaseInfo {

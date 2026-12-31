@@ -82,7 +82,7 @@ open "build/Aaja.app"
 | `build-app.sh` | Builds, icons, and ad-hoc signs `build/Aaja.app` |
 | `build-dmg.sh` | Packages `build/Aaja.app` into compressed `build/Aaja.dmg` |
 
-## Metrics (`v0.1.3`, Apple Silicon)
+## Metrics (`v0.1.4`, Apple Silicon)
 
 Measured on macOS 27.2.1 (`arm64`) with `du`, `footprint`, `leaks`, `ps`, and `blood test`.
 
